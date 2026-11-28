@@ -1,1 +1,1 @@
-Improves forestry field workflows, map tools, parcel records, and timber log tracking.
+Searching for a parcel, address or owner now opens the same menu as a long press on the map. Refreshed store listing.

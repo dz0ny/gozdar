@@ -1,1 +1,1 @@
-Izboljšani terenski postopki za gozdarstvo, zemljevidi, evidence parcel in spremljanje hlodovine.
+Iskanje parcele, naslova ali lastnika zdaj odpre isti meni kot dolg pritisk na karto. Novo opisana stran v trgovini.
