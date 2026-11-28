@@ -47,14 +47,13 @@ extension _Search on MapTabState {
     );
   }
 
-  /// Handle when a parcel is found from search. It opens the same sheet as
-  /// a long press on the parcel, when the offline cadastre has it.
+  /// A parcel from the search opens the same sheet as a long press inside
+  /// it. The blue outline marks it while the sheet is open, for parcels the
+  /// offline cadastre does not have (those get the long press's own one).
   Future<void> _handleParcelFound(WfsParcel parcel) async {
-    // Fit map to parcel bounds
     if (parcel.polygon.isNotEmpty) {
-      final bounds = LatLngBounds.fromPoints(parcel.polygon);
       _camera.fitBounds(
-        bounds,
+        LatLngBounds.fromPoints(parcel.polygon),
         padding: const EdgeInsets.all(50),
         maxZoom: 17,
         reduced: Motion.reduced(context),
@@ -62,61 +61,17 @@ extension _Search on MapTabState {
     }
 
     final inside = interiorPoint(parcel.polygon, hint: parcel.referencePoint);
-    if (inside != null &&
-        ParcelLookupService.instance.parcelAt(inside) != null) {
-      // A long press at a point inside the parcel.
+    if (inside == null) return;
+    final outline = ParcelLookupService.instance.parcelAt(inside) == null;
+    if (outline) _setState(() => _searchedParcel = parcel);
+    try {
       await _showLongPressMenu(inside);
-      return;
-    }
-
-    // No offline cadastre here: the found-parcel sheet has the data.
-    _setState(() {
-      _searchedParcel = parcel;
-    });
-
-    // Check if parcel already exists in database
-    final koInt = int.tryParse(parcel.koNumber);
-    final existingParcel = await DatabaseService().findParcelByKoAndNumber(
-      koInt,
-      parcel.parcelNumber,
-    );
-
-    if (!mounted) return;
-
-    // Non-modal sheet: no backdrop, so the map stays usable under it.
-    final scaffold = _scaffoldKey.currentState;
-    if (scaffold == null) return;
-    final controller = ParcelFoundSheet.show(
-      scaffold: scaffold,
-      wfsParcel: parcel,
-      existingParcel: existingParcel,
-      onHide: () {},
-      onAction: () async {
-        if (existingParcel != null) {
-          // Parcel already exists - navigate to Forest tab
-          ref
-              .read(navigationNotifierProvider.notifier)
-              .navigateToForestWithParcel(existingParcel);
-          context.go(
-            AppRoutes.parcelDetail(existingParcel.id),
-            extra: existingParcel,
-          );
-        } else {
-          // Parcel doesn't exist - import it
-          await _importSearchedParcel(parcel);
-        }
-      },
-    );
-    // Clear the temporary blue overlay however the sheet goes away (after an
-    // import the imported parcel draws its own outline).
-    controller.closed.whenComplete(() {
-      // A newer search may already have replaced this parcel and sheet.
-      if (mounted && identical(_searchedParcel, parcel)) {
-        _setState(() {
-          _searchedParcel = null;
-        });
+    } finally {
+      // A newer search may already have replaced this parcel.
+      if (outline && mounted && identical(_searchedParcel, parcel)) {
+        _setState(() => _searchedParcel = null);
       }
-    });
+    }
   }
 
   /// The row for My parcels, named like the Forest tab names imports.
@@ -151,77 +106,5 @@ extension _Search on MapTabState {
     if (existing != null) return false;
     await db.insertParcel(await _parcelFromWfs(wfsParcel));
     return true;
-  }
-
-  /// Import the searched parcel into the database
-  Future<void> _importSearchedParcel(WfsParcel wfsParcel) async {
-    try {
-      final dbService = DatabaseService();
-
-      // Convert KO number from string to int
-      final koInt = int.tryParse(wfsParcel.koNumber);
-
-      // Check if parcel already exists
-      final existingParcel = await dbService.findParcelByKoAndNumber(
-        koInt,
-        wfsParcel.parcelNumber,
-      );
-
-      if (existingParcel != null) {
-        // Parcel already exists - show option to view it
-        if (mounted) {
-          final viewParcel = await showDialog<bool>(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: Text(L10n.current.mapTabParcelExistsTitle),
-              content: Text(
-                L10n.current.mapTabParcelExistsLabelBody(wfsParcel.label),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(false),
-                  child: Text(L10n.current.commonClose),
-                ),
-                FilledButton.icon(
-                  onPressed: () => Navigator.of(context).pop(true),
-                  icon: const Icon(Icons.visibility),
-                  label: Text(L10n.current.mapTabShowInMyParcels),
-                ),
-              ],
-            ),
-          );
-
-          if (viewParcel == true && mounted) {
-            ref
-                .read(navigationNotifierProvider.notifier)
-                .navigateToForestWithParcel(existingParcel);
-            context.go(
-              AppRoutes.parcelDetail(existingParcel.id),
-              extra: existingParcel,
-            );
-          }
-        }
-        return;
-      }
-
-      await dbService.insertParcel(await _parcelFromWfs(wfsParcel));
-
-      // Clear searched parcel
-      _setState(() {
-        _searchedParcel = null;
-      });
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(L10n.current.mapTabParcelImportedSimple)),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(L10n.current.mapTabImportError(e))),
-        );
-      }
-    }
   }
 }

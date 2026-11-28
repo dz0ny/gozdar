@@ -10,11 +10,8 @@ import 'package:geolocator/geolocator.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 
-import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../router/navigation_notifier.dart';
-import '../router/route_names.dart';
 import '../models/map_location.dart';
 import '../models/map_layer.dart';
 import '../models/parcel.dart';
@@ -62,7 +59,6 @@ import '../widgets/location_tracker.dart';
 import '../widgets/navigation_chip.dart';
 import '../widgets/user_location_layer.dart';
 import '../widgets/map_dialog_manager.dart';
-import '../widgets/parcel_found_sheet.dart';
 import 'parcel_detail_screen.dart';
 import '../providers/map_provider.dart';
 import '../services/location_settings.dart';
