@@ -47,12 +47,9 @@ extension _Search on MapTabState {
     );
   }
 
-  /// Handle when a parcel is found from search
+  /// Handle when a parcel is found from search. It opens the same sheet as
+  /// a long press on the parcel, when the offline cadastre has it.
   Future<void> _handleParcelFound(WfsParcel parcel) async {
-    _setState(() {
-      _searchedParcel = parcel;
-    });
-
     // Fit map to parcel bounds
     if (parcel.polygon.isNotEmpty) {
       final bounds = LatLngBounds.fromPoints(parcel.polygon);
@@ -63,6 +60,19 @@ extension _Search on MapTabState {
         reduced: Motion.reduced(context),
       );
     }
+
+    final inside = interiorPoint(parcel.polygon, hint: parcel.referencePoint);
+    if (inside != null &&
+        ParcelLookupService.instance.parcelAt(inside) != null) {
+      // A long press at a point inside the parcel.
+      await _showLongPressMenu(inside);
+      return;
+    }
+
+    // No offline cadastre here: the found-parcel sheet has the data.
+    _setState(() {
+      _searchedParcel = parcel;
+    });
 
     // Check if parcel already exists in database
     final koInt = int.tryParse(parcel.koNumber);

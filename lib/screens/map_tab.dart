@@ -70,6 +70,7 @@ import '../services/map_preferences_service.dart';
 import '../l10n/l10n.dart';
 import '../theme/motion.dart';
 import '../utils/haptics.dart';
+import '../utils/polygon_point.dart';
 import '../widgets/map_camera_animator.dart';
 
 part 'map_tab/measurement_tool.dart';
