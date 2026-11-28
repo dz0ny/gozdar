@@ -348,19 +348,21 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
               if (v) VlakeService.instance.ensureLoaded();
             },
           ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            secondary: Icon(Icons.flight, color: colorScheme.primary),
-            title: const Text('Dron (eksperimentalno)'),
-            subtitle: const Text(
-              'Omogoči izvoz načrta poleta (DJI KMZ) za pregled parcele, npr. iskanje sušic.',
+          // The Google Play build ships without the drone tools.
+          if (!isPlayDistribution)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              secondary: Icon(Icons.flight, color: colorScheme.primary),
+              title: const Text('Dron (eksperimentalno)'),
+              subtitle: const Text(
+                'Omogoči izvoz načrta poleta (DJI KMZ) za pregled parcele, npr. iskanje sušic.',
+              ),
+              value: DroneSettings.instance.enabled,
+              onChanged: (v) async {
+                await DroneSettings.instance.setEnabled(v);
+                if (mounted) setState(() {});
+              },
             ),
-            value: DroneSettings.instance.enabled,
-            onChanged: (v) async {
-              await DroneSettings.instance.setEnabled(v);
-              if (mounted) setState(() {});
-            },
-          ),
         ],
       ),
     );
