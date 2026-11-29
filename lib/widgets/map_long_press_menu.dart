@@ -13,19 +13,17 @@ import 'sheet_parts.dart';
 
 /// Top-level groups in the long-press menu. Tapping a group drills into its
 /// sub-icons (replacing the row, with a back arrow to return).
-enum _MenuSection { add, measure }
+enum _MenuSection { measure }
 
 /// Modal bottom sheet shown on map long press with location-based actions.
 ///
 /// Rendered as a sheet (instead of a popup floating over the map tiles) so the
 /// options stay readable regardless of the underlying imagery.
 ///
-/// The sheet is a small drill-down menu: the top level shows grouped icons
-/// (Dodaj, Merjenje) plus direct actions (Navigiraj, Uvozi/Parcela,
-/// Natisni, Mejniki); tapping a group replaces the row with its sub-icons.
+/// The sheet is a small drill-down menu: the top level shows direct actions
+/// (Sečnja, Navigiraj, Uvozi/Parcela) and the Merjenje group;
+/// tapping the group replaces the row with its sub-icons.
 class MapLongPressMenu extends StatefulWidget {
-  final VoidCallback onAddLocation;
-  final VoidCallback onAddLog;
   final VoidCallback onAddSecnja;
 
   /// Import / show info for the parcel under the press (labelled "Uvozi").
@@ -88,8 +86,6 @@ class MapLongPressMenu extends StatefulWidget {
 
   const MapLongPressMenu({
     super.key,
-    required this.onAddLocation,
-    required this.onAddLog,
     required this.onAddSecnja,
     required this.onImportParcel,
     this.onViewParcel,
@@ -129,8 +125,6 @@ class MapLongPressMenu extends StatefulWidget {
     BuildContext context, {
     required LatLng mapPosition,
     Parcel? existingParcel,
-    required VoidCallback onAddLocation,
-    required VoidCallback onAddLog,
     required VoidCallback onAddSecnja,
     required VoidCallback onImportParcel,
     VoidCallback? onViewParcel,
@@ -166,8 +160,6 @@ class MapLongPressMenu extends StatefulWidget {
         removeBottom: true,
         child: MapLongPressMenu(
           existingParcel: existingParcel,
-          onAddLocation: onAddLocation,
-          onAddLog: onAddLog,
           onAddSecnja: onAddSecnja,
           onImportParcel: onImportParcel,
           onViewParcel: onViewParcel,
@@ -294,11 +286,12 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
 
   Widget _topLevel() {
     return _tileRow([
-      _group(
-        icon: Icons.add_circle_outline,
-        label: context.l10n.commonAdd,
-        color: _primary,
-        section: _MenuSection.add,
+      // Its own tile: marking trees with the forester is a trip of its own.
+      _action(
+        icon: Icons.carpenter,
+        label: context.l10n.mapwMenuFelling,
+        color: Colors.deepOrange,
+        onTap: widget.onAddSecnja,
       ),
       _group(
         icon: Icons.straighten,
@@ -336,7 +329,7 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
       padding: const EdgeInsets.only(top: 4),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: theme.colorScheme.primary),
+          Icon(icon, size: 22, color: theme.colorScheme.primary),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -344,10 +337,12 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: bold
-                  ? theme.textTheme.titleMedium?.copyWith(
+                  ? theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w700,
                     )
-                  : theme.textTheme.bodyLarge,
+                  : theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w400,
+                    ),
             ),
           ),
         ],
@@ -383,7 +378,13 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
             _headerLine(Icons.straighten, widget.parcelSubtitle!),
           if (widget.parcelSecnjaCount > 0)
             InkWell(
-              onTap: widget.onViewParcel,
+              // Closes the sheet first, or it stays over the parcel screen.
+              onTap: widget.onViewParcel == null
+                  ? null
+                  : () {
+                      widget.onClose();
+                      widget.onViewParcel!();
+                    },
               borderRadius: BorderRadius.circular(6),
               child: Padding(
                 padding: const EdgeInsets.only(top: 4),
@@ -391,23 +392,24 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
                   children: [
                     const Icon(
                       Icons.carpenter,
-                      size: 20,
+                      size: 22,
                       color: Colors.deepOrange,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '🪓 ${context.l10n.secnjaForCutCount(widget.parcelSecnjaCount)}',
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Colors.deepOrange,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              color: Colors.deepOrange,
+                              fontWeight: FontWeight.w600,
+                            ),
                       ),
                     ),
                     if (widget.onViewParcel != null)
                       const Icon(
                         Icons.chevron_right,
-                        size: 20,
+                        size: 22,
                         color: Colors.deepOrange,
                       ),
                   ],
@@ -429,7 +431,7 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.person, size: 20, color: cs.primary),
+                    Icon(Icons.person, size: 22, color: cs.primary),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Column(
@@ -439,14 +441,15 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
                             owner,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyLarge,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w400),
                           ),
                           if (looked != null) OwnerSourceCaption(info: looked),
                         ],
                       ),
                     ),
                     if (manyOwners)
-                      Icon(Icons.chevron_right, size: 20, color: cs.primary),
+                      Icon(Icons.chevron_right, size: 22, color: cs.primary),
                   ],
                 ),
               ),
@@ -456,7 +459,7 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
               padding: const EdgeInsets.only(top: 4),
               child: Row(
                 children: [
-                  Icon(Icons.person, size: 20, color: cs.onSurfaceVariant),
+                  Icon(Icons.person, size: 22, color: cs.onSurfaceVariant),
                   const SizedBox(width: 8),
                   Text(
                     context.l10n.parcelFoundOwnersLoading,
@@ -472,14 +475,14 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.home_outlined, size: 20, color: cs.primary),
+                  Icon(Icons.home_outlined, size: 22, color: cs.primary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       address,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium
+                      style: Theme.of(context).textTheme.bodyLarge
                           ?.copyWith(color: cs.onSurfaceVariant),
                     ),
                   ),
@@ -494,15 +497,16 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
                 padding: const EdgeInsets.only(top: 4),
                 child: Row(
                   children: [
-                    Icon(Icons.euro, size: 20, color: cs.primary),
+                    Icon(Icons.euro, size: 22, color: cs.primary),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         valuationSummary(context, _valuation!),
-                        style: Theme.of(context).textTheme.bodyLarge,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w400),
                       ),
                     ),
-                    Icon(Icons.chevron_right, size: 20, color: cs.primary),
+                    Icon(Icons.chevron_right, size: 22, color: cs.primary),
                   ],
                 ),
               ),
@@ -512,7 +516,7 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
               padding: const EdgeInsets.only(top: 4),
               child: Row(
                 children: [
-                  Icon(Icons.euro, size: 20, color: cs.onSurfaceVariant),
+                  Icon(Icons.euro, size: 22, color: cs.onSurfaceVariant),
                   const SizedBox(width: 8),
                   Text(
                     context.l10n.valuationLoading,
@@ -563,30 +567,6 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
     );
   }
 
-  Widget _addSection() {
-    return _tileRow([
-      _backTile(),
-      _action(
-        icon: Icons.add_location_alt,
-        label: context.l10n.mapwMenuPoint,
-        color: _primary,
-        onTap: widget.onAddLocation,
-      ),
-      _action(
-        icon: Icons.forest,
-        label: context.l10n.mapwMenuLogs,
-        color: _neutral,
-        onTap: widget.onAddLog,
-      ),
-      _action(
-        icon: Icons.carpenter,
-        label: context.l10n.mapwMenuFelling,
-        color: _neutral,
-        onTap: widget.onAddSecnja,
-      ),
-    ]);
-  }
-
   Widget _measureSection() {
     return _tileRow([
       _backTile(),
@@ -615,8 +595,6 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
 
   Widget _sectionContent(_MenuSection section) {
     switch (section) {
-      case _MenuSection.add:
-        return _addSection();
       case _MenuSection.measure:
         return _measureSection();
     }

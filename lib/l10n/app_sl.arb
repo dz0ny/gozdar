@@ -867,7 +867,6 @@
     }
   },
   "mapwMenuPoint": "Točka",
-  "mapwMenuLogs": "Hlodovina",
   "mapwMenuFelling": "Sečnja",
   "mapwMenuDistance": "Razdalja",
   "mapwMenuBoundaries": "Mejniki",
@@ -1678,8 +1677,54 @@
   },
   "secnjaMarkAction": "Označi",
   "secnjaFinish": "Končaj",
+  "secnjaEmptyHint": "Greš z revirnim gozdarjem odkazovat? Pri vsakem odkazanem drevesu tapni Označi, nato seznam s točkami GPS deli sekaču.",
+  "secnjaStartMarking": "Označi drevesa",
+  "secnjaMarkMore": "Označi še drevesa",
+  "secnjaFinishHint": "Parcela {parcel}. Pošlji seznam sekaču zdaj, dokler si še v gozdu.",
+  "@secnjaFinishHint": {
+    "placeholders": {
+      "parcel": {
+        "type": "String"
+      }
+    }
+  },
+  "secnjaOpenParcel": "Odpri parcelo",
+  "secnjaShareShort": "Deli sekaču",
+  "secnjaListEmpty": "Na tej parceli še ni označenih dreves.",
+  "speciesAddTooltip": "Dodaj drevesno vrsto",
+  "secnjaMoveToCut": "V posekano",
+  "secnjaMoveToCutCount": "V posekano ({count})",
+  "@secnjaMoveToCutCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "secnjaMoveToCutTitle": "Drevesa so posekana?",
+  "secnjaMoveToCutBody": "{count, plural, one{{count} drevo se prišteje k posekanim, oznaka se izbriše s seznama.} two{{count} drevesi se prištejeta k posekanim, oznaki se izbrišeta s seznama.} few{{count} drevesa se prištejejo k posekanim, oznake se izbrišejo s seznama.} other{{count} dreves se prišteje k posekanim, oznake se izbrišejo s seznama.}}",
+  "@secnjaMoveToCutBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cutEntryEditTitle": "Uredi posek",
+  "cutEntryVolumeLabel": "Posekano (m³)",
+  "cutEntryEmpty": "Vnesite m³ ali število dreves",
+  "cutEntryFromSecnja": "iz sečnje",
+  "cutHistoryTitle": "Zgodovina ({count})",
+  "@cutHistoryTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "secnjaLater": "Kasneje",
   "secnjaHere": "Tu stojim",
-  "secnjaMarkingTitle": "🪓 Sečnja · {parcel}",
+  "secnjaMarkingTitle": "Sečnja · {parcel}",
   "@secnjaMarkingTitle": {
     "placeholders": {
       "parcel": {
@@ -2193,8 +2238,6 @@
   "introLongPressTitle": "Dolg pritisk na karti",
   "introLongPressAddPoint": "Dodaj točko",
   "introLongPressAddPointDesc": "Shrani lokacijo (mejnik, skladišče)",
-  "introLongPressAddLogs": "Dodaj hlodovino",
-  "introLongPressAddLogsDesc": "Beleženje hloda z GPS koordinatami",
   "introLongPressMarkCut": "Označi sečnjo",
   "introLongPressMarkCutDesc": "Označi drevo za posek na karti",
   "introLongPressImport": "Uvozi parcelo",
@@ -2249,7 +2292,7 @@
   "receivedLoading": "Nalagam sečnjo…",
   "introSecnjaTitle": "Sečnja za sekača",
   "introSecnjaMarkTitle": "Označi drevesa",
-  "introSecnjaMarkDesc": "Dolgo pritisni karto → Dodaj → Sečnja. Nameri križec na drevo in tapni Označi. Vrsto izbereš enkrat.",
+  "introSecnjaMarkDesc": "Na karti tapni gumb Sečnja ali v parceli Označi drevesa. Nameri križec na drevo in tapni Označi. Vrsto izbereš enkrat.",
   "introSecnjaShareTitle": "Deli sekaču",
   "introSecnjaShareDesc": "V parceli tapni Deli sekaču in pošlji povezavo. Velja 30 dni; ob novih oznakah jo posodobiš.",
   "introSecnjaLoggerTitle": "Sekač dobi parcelo",

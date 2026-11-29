@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:material_ui/material_ui.dart';
@@ -181,6 +182,18 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
         if (parcel == null) return;
         forestTabKey.currentState?.openParcelDetail(parcel);
         nav.clearPendingParcel();
+      });
+    }
+
+    // Handle sečnja marking request (switch to map and start marking)
+    if (pending.pendingSecnjaStart != null) {
+      widget.navigationShell.goBranch(0); // Switch to map tab
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final start = ref.read(navigationNotifierProvider).pendingSecnjaStart;
+        if (start == null) return;
+        nav.clearSecnjaStart();
+        unawaited(mapTabKey.currentState?.startSecnjaMarking(start));
       });
     }
 

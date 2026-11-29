@@ -24,7 +24,6 @@ import '../services/ko_locator.dart';
 import '../utils/formats.dart';
 import '../widgets/download_progress_view.dart';
 import '../widgets/owner_list.dart';
-import '../widgets/add_log_sheet.dart';
 import '../services/address_lookup_service.dart';
 import '../services/cadastral_service.dart';
 import '../services/owner_lookup_service.dart';
@@ -40,12 +39,13 @@ import '../services/vlake_settings.dart';
 import '../widgets/navigation_compass_dialog.dart';
 import '../widgets/tile_download_dialog.dart';
 import '../widgets/map_long_press_menu.dart';
+import '../widgets/secnja_finish_sheet.dart';
 import '../widgets/secnja_marking_panel.dart';
 import '../widgets/species_management_sheet.dart';
 import '../services/secnja_marking.dart';
+import '../services/secnja_share_flow.dart';
 import '../services/secnja_marking_prefs.dart';
 import '../services/species_service.dart';
-import '../services/log_input_prefs_service.dart';
 import '../widgets/navigate_to_sheet.dart';
 import '../widgets/map_controls.dart';
 import '../widgets/map_layer_selector.dart';
@@ -300,6 +300,15 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
   final List<MapLocation> _secnjaSession = [];
   String _secnjaTitle = '';
   int _secnjaCount = 0;
+
+  /// Saved parcel under the crosshair while marking, for Deli sekaču.
+  int? _secnjaParcelId;
+
+  /// KO of the parcel under the crosshair while marking.
+  String? _secnjaPlace;
+
+  /// Trees on the parcel under the crosshair, for the panel's list.
+  List<MapLocation> _secnjaMarks = const [];
   _DistanceUnit _distanceUnit = _DistanceUnit.meters;
   _AreaUnit _areaUnit = _AreaUnit.hectares;
 
@@ -369,6 +378,15 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
   }
 
   /// Set navigation target and center map on it
+  /// Zoom at which single trees can be aimed at with the crosshair.
+  static const double secnjaZoom = 17;
+
+  /// Opens the sečnja marking mode at [position], zoomed in to [secnjaZoom].
+  Future<void> startSecnjaMarking(LatLng position) {
+    if (_secnjaMarking) return Future.value();
+    return _startSecnjaMarking(position, minZoom: secnjaZoom);
+  }
+
   void setNavigationTarget(NavigationTarget target, {bool zoomIn = true}) {
     final mapProvider = ref.read(mapNotifierProvider.notifier);
     mapProvider.setNavigationTarget(target);
@@ -513,6 +531,19 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
 
   /// Center map on user's current GPS location
   Future<void> _centerOnGpsLocation() async {
+    final target = await _gpsPosition();
+    if (target == null || !mounted) return;
+    // Locate without changing scale; reset rotation to north-up.
+    _camera.moveTo(
+      target,
+      _mapController.camera.zoom,
+      rotation: 0,
+      reduced: Motion.reduced(context),
+    );
+  }
+
+  /// The user's GPS position, or null after telling them why there is none.
+  Future<LatLng?> _gpsPosition() async {
     try {
       // Check location service status
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -524,7 +555,7 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
             ),
           );
         }
-        return;
+        return null;
       }
 
       // Check location permission
@@ -539,7 +570,7 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
               ),
             );
           }
-          return;
+          return null;
         }
       }
 
@@ -551,29 +582,20 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
             ),
           );
         }
-        return;
+        return null;
       }
 
       final position = await Geolocator.getCurrentPosition(
         locationSettings: GozdarLocationSettings.currentPosition,
       );
-      final target = LatLng(position.latitude, position.longitude);
-
-      // Locate without changing scale; reset rotation to north-up.
-      if (!mounted) return;
-      final currentZoom = _mapController.camera.zoom;
-      _camera.moveTo(
-        target,
-        currentZoom,
-        rotation: 0,
-        reduced: Motion.reduced(context),
-      );
+      return LatLng(position.latitude, position.longitude);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(L10n.current.mapTabLocationError(e))),
         );
       }
+      return null;
     }
   }
 
@@ -643,51 +665,6 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
       maxZoom: 17,
       reduced: Motion.reduced(context),
     );
-  }
-
-  /// Show log entry form with pre-filled location
-  Future<void> _showAddLogDialog(LatLng position) async {
-    final mapProvider = ref.read(mapNotifierProvider.notifier);
-    final parcel = mapProvider.parcels
-        .where((p) => p.containsPoint(position))
-        .fold<Parcel?>(
-          null,
-          (best, p) => best == null || p.areaM2 < best.areaM2 ? p : best,
-        );
-    final prefs = LogInputPrefsService();
-    final lastLength = await prefs.getLastLength();
-    final species = await prefs.getCurrentSpecies();
-    if (!mounted) return;
-    final entry = await AddLogSheet.show(
-      context: context,
-      position: position,
-      parcelLabel: parcel == null
-          ? null
-          : L10n.current.mapTabParcelShort(parcel.parcelNumber ?? parcel.name),
-      lastLength: lastLength,
-      species: species,
-      onBack: () => _showLongPressMenu(position),
-    );
-    if (entry == null) return;
-    try {
-      await DatabaseService().insertLog(entry);
-      await prefs.saveLastDimensions(entry.diameter!, entry.length!);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              L10n.current.mapTabLogAdded(Fmt.num(entry.volume, 3)),
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(L10n.current.mapTabLogAddError(e))),
-        );
-      }
-    }
   }
 
   /// Navigate to parcel detail screen
@@ -1273,9 +1250,8 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
         onLayerSelectorPressed: _showLayerSelector,
         onSearchPressed: showParcelSearchDialog,
         onGpsPressed: _centerOnGpsLocation,
-        onLocationsPressed: mapProvider.locations.isNotEmpty
-            ? _showLocationsSheet
-            : null,
+        onSecnjaPressed: _startSecnjaAtGps,
+        onLocationsPressed: _showLocationsSheet,
         // The found-parcel sheet (open while _searchedParcel is set) would
         // sit under the GPS button.
         hideBottomControls:

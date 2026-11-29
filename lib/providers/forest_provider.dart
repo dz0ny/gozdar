@@ -14,6 +14,9 @@ abstract class ForestData with _$ForestData {
 
     /// Sečnja marks per parcel id, for the count on each row.
     @Default(<int, int>{}) Map<int, int> secnjaCounts,
+
+    /// Parcels whose marks came from a logger's link, not the owner's own.
+    @Default(<int>{}) Set<int> importedSecnjaParcels,
   }) = _ForestData;
 }
 
@@ -24,7 +27,12 @@ class ForestNotifier extends AsyncNotifier<ForestData> {
     final db = ref.watch(databaseServiceProvider);
     final parcels = await db.getAllParcels();
     final secnjaCounts = await db.getSecnjaCountsByParcel();
-    return ForestData(parcels: parcels, secnjaCounts: secnjaCounts);
+    final imported = await db.getImportedSecnjaParcelIds();
+    return ForestData(
+      parcels: parcels,
+      secnjaCounts: secnjaCounts,
+      importedSecnjaParcels: imported,
+    );
   }
 
   /// Loads again, keeping the current list on screen meanwhile. A failure

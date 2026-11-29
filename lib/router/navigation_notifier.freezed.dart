@@ -18,7 +18,8 @@ mixin _$NavigationState {
 /// Target to show on the map tab.
  NavigationTarget? get pendingNavigationTarget;/// Parcel to open on the forest tab.
  Parcel? get pendingParcelToShow;/// Whether to open the search dialog on the map tab.
- bool get shouldShowSearch;
+ bool get shouldShowSearch;/// Where to start sečnja marking on the map tab.
+ LatLng? get pendingSecnjaStart;
 /// Create a copy of NavigationState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +31,20 @@ $NavigationStateCopyWith<NavigationState> get copyWith => _$NavigationStateCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as NavigationState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NavigationState&&(identical(other.pendingNavigationTarget, _this.pendingNavigationTarget) || other.pendingNavigationTarget == _this.pendingNavigationTarget)&&(identical(other.pendingParcelToShow, _this.pendingParcelToShow) || other.pendingParcelToShow == _this.pendingParcelToShow)&&(identical(other.shouldShowSearch, _this.shouldShowSearch) || other.shouldShowSearch == _this.shouldShowSearch));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NavigationState&&(identical(other.pendingNavigationTarget, _this.pendingNavigationTarget) || other.pendingNavigationTarget == _this.pendingNavigationTarget)&&(identical(other.pendingParcelToShow, _this.pendingParcelToShow) || other.pendingParcelToShow == _this.pendingParcelToShow)&&(identical(other.shouldShowSearch, _this.shouldShowSearch) || other.shouldShowSearch == _this.shouldShowSearch)&&(identical(other.pendingSecnjaStart, _this.pendingSecnjaStart) || other.pendingSecnjaStart == _this.pendingSecnjaStart));
 }
 
 
 @override
 int get hashCode {
   final _this = this as NavigationState;
-  return Object.hash(runtimeType,_this.pendingNavigationTarget,_this.pendingParcelToShow,_this.shouldShowSearch);
+  return Object.hash(runtimeType,_this.pendingNavigationTarget,_this.pendingParcelToShow,_this.shouldShowSearch,_this.pendingSecnjaStart);
 }
 
 @override
 String toString() {
   final _this = this as NavigationState;
-  return 'NavigationState(pendingNavigationTarget: ${_this.pendingNavigationTarget}, pendingParcelToShow: ${_this.pendingParcelToShow}, shouldShowSearch: ${_this.shouldShowSearch})';
+  return 'NavigationState(pendingNavigationTarget: ${_this.pendingNavigationTarget}, pendingParcelToShow: ${_this.pendingParcelToShow}, shouldShowSearch: ${_this.shouldShowSearch}, pendingSecnjaStart: ${_this.pendingSecnjaStart})';
 }
 
 
@@ -54,7 +55,7 @@ abstract mixin class $NavigationStateCopyWith<$Res>  {
   factory $NavigationStateCopyWith(NavigationState value, $Res Function(NavigationState) _then) = _$NavigationStateCopyWithImpl;
 @useResult
 $Res call({
- NavigationTarget? pendingNavigationTarget, Parcel? pendingParcelToShow, bool shouldShowSearch
+ NavigationTarget? pendingNavigationTarget, Parcel? pendingParcelToShow, bool shouldShowSearch, LatLng? pendingSecnjaStart
 });
 
 
@@ -71,12 +72,13 @@ class _$NavigationStateCopyWithImpl<$Res>
 
 /// Create a copy of NavigationState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? pendingNavigationTarget = freezed,Object? pendingParcelToShow = freezed,Object? shouldShowSearch = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? pendingNavigationTarget = freezed,Object? pendingParcelToShow = freezed,Object? shouldShowSearch = null,Object? pendingSecnjaStart = freezed,}) {
   return _then(NavigationState(
 pendingNavigationTarget: freezed == pendingNavigationTarget ? _self.pendingNavigationTarget : pendingNavigationTarget // ignore: cast_nullable_to_non_nullable
 as NavigationTarget?,pendingParcelToShow: freezed == pendingParcelToShow ? _self.pendingParcelToShow : pendingParcelToShow // ignore: cast_nullable_to_non_nullable
 as Parcel?,shouldShowSearch: null == shouldShowSearch ? _self.shouldShowSearch : shouldShowSearch // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,pendingSecnjaStart: freezed == pendingSecnjaStart ? _self.pendingSecnjaStart : pendingSecnjaStart // ignore: cast_nullable_to_non_nullable
+as LatLng?,
   ));
 }
 
@@ -161,10 +163,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( NavigationTarget? pendingNavigationTarget,  Parcel? pendingParcelToShow,  bool shouldShowSearch)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( NavigationTarget? pendingNavigationTarget,  Parcel? pendingParcelToShow,  bool shouldShowSearch,  LatLng? pendingSecnjaStart)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NavigationState() when $default != null:
-return $default(_that.pendingNavigationTarget,_that.pendingParcelToShow,_that.shouldShowSearch);case _:
+return $default(_that.pendingNavigationTarget,_that.pendingParcelToShow,_that.shouldShowSearch,_that.pendingSecnjaStart);case _:
   return orElse();
 
 }
@@ -182,10 +184,10 @@ return $default(_that.pendingNavigationTarget,_that.pendingParcelToShow,_that.sh
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( NavigationTarget? pendingNavigationTarget,  Parcel? pendingParcelToShow,  bool shouldShowSearch)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( NavigationTarget? pendingNavigationTarget,  Parcel? pendingParcelToShow,  bool shouldShowSearch,  LatLng? pendingSecnjaStart)  $default,) {final _that = this;
 switch (_that) {
 case _NavigationState():
-return $default(_that.pendingNavigationTarget,_that.pendingParcelToShow,_that.shouldShowSearch);case _:
+return $default(_that.pendingNavigationTarget,_that.pendingParcelToShow,_that.shouldShowSearch,_that.pendingSecnjaStart);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -202,10 +204,10 @@ return $default(_that.pendingNavigationTarget,_that.pendingParcelToShow,_that.sh
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( NavigationTarget? pendingNavigationTarget,  Parcel? pendingParcelToShow,  bool shouldShowSearch)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( NavigationTarget? pendingNavigationTarget,  Parcel? pendingParcelToShow,  bool shouldShowSearch,  LatLng? pendingSecnjaStart)?  $default,) {final _that = this;
 switch (_that) {
 case _NavigationState() when $default != null:
-return $default(_that.pendingNavigationTarget,_that.pendingParcelToShow,_that.shouldShowSearch);case _:
+return $default(_that.pendingNavigationTarget,_that.pendingParcelToShow,_that.shouldShowSearch,_that.pendingSecnjaStart);case _:
   return null;
 
 }
@@ -217,7 +219,7 @@ return $default(_that.pendingNavigationTarget,_that.pendingParcelToShow,_that.sh
 
 
 class _NavigationState extends NavigationState {
-  const _NavigationState({this.pendingNavigationTarget, this.pendingParcelToShow, this.shouldShowSearch = false}): super._();
+  const _NavigationState({this.pendingNavigationTarget, this.pendingParcelToShow, this.shouldShowSearch = false, this.pendingSecnjaStart}): super._();
   
 
 /// Target to show on the map tab.
@@ -226,6 +228,8 @@ class _NavigationState extends NavigationState {
 @override final  Parcel? pendingParcelToShow;
 /// Whether to open the search dialog on the map tab.
 @override@JsonKey() final  bool shouldShowSearch;
+/// Where to start sečnja marking on the map tab.
+@override final  LatLng? pendingSecnjaStart;
 
 /// Create a copy of NavigationState
 /// with the given fields replaced by the non-null parameter values.
@@ -237,18 +241,18 @@ _$NavigationStateCopyWith<_NavigationState> get copyWith => __$NavigationStateCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NavigationState&&(identical(other.pendingNavigationTarget, pendingNavigationTarget) || other.pendingNavigationTarget == pendingNavigationTarget)&&(identical(other.pendingParcelToShow, pendingParcelToShow) || other.pendingParcelToShow == pendingParcelToShow)&&(identical(other.shouldShowSearch, shouldShowSearch) || other.shouldShowSearch == shouldShowSearch));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NavigationState&&(identical(other.pendingNavigationTarget, pendingNavigationTarget) || other.pendingNavigationTarget == pendingNavigationTarget)&&(identical(other.pendingParcelToShow, pendingParcelToShow) || other.pendingParcelToShow == pendingParcelToShow)&&(identical(other.shouldShowSearch, shouldShowSearch) || other.shouldShowSearch == shouldShowSearch)&&(identical(other.pendingSecnjaStart, pendingSecnjaStart) || other.pendingSecnjaStart == pendingSecnjaStart));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,pendingNavigationTarget,pendingParcelToShow,shouldShowSearch);
+    return Object.hash(runtimeType,pendingNavigationTarget,pendingParcelToShow,shouldShowSearch,pendingSecnjaStart);
 }
 
 @override
 String toString() {
-    return 'NavigationState(pendingNavigationTarget: $pendingNavigationTarget, pendingParcelToShow: $pendingParcelToShow, shouldShowSearch: $shouldShowSearch)';
+    return 'NavigationState(pendingNavigationTarget: $pendingNavigationTarget, pendingParcelToShow: $pendingParcelToShow, shouldShowSearch: $shouldShowSearch, pendingSecnjaStart: $pendingSecnjaStart)';
 }
 
 
@@ -259,7 +263,7 @@ abstract mixin class _$NavigationStateCopyWith<$Res> implements $NavigationState
   factory _$NavigationStateCopyWith(_NavigationState value, $Res Function(_NavigationState) _then) = __$NavigationStateCopyWithImpl;
 @override @useResult
 $Res call({
- NavigationTarget? pendingNavigationTarget, Parcel? pendingParcelToShow, bool shouldShowSearch
+ NavigationTarget? pendingNavigationTarget, Parcel? pendingParcelToShow, bool shouldShowSearch, LatLng? pendingSecnjaStart
 });
 
 
@@ -276,12 +280,13 @@ class __$NavigationStateCopyWithImpl<$Res>
 
 /// Create a copy of NavigationState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? pendingNavigationTarget = freezed,Object? pendingParcelToShow = freezed,Object? shouldShowSearch = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? pendingNavigationTarget = freezed,Object? pendingParcelToShow = freezed,Object? shouldShowSearch = null,Object? pendingSecnjaStart = freezed,}) {
   return _then(_NavigationState(
 pendingNavigationTarget: freezed == pendingNavigationTarget ? _self.pendingNavigationTarget : pendingNavigationTarget // ignore: cast_nullable_to_non_nullable
 as NavigationTarget?,pendingParcelToShow: freezed == pendingParcelToShow ? _self.pendingParcelToShow : pendingParcelToShow // ignore: cast_nullable_to_non_nullable
 as Parcel?,shouldShowSearch: null == shouldShowSearch ? _self.shouldShowSearch : shouldShowSearch // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,pendingSecnjaStart: freezed == pendingSecnjaStart ? _self.pendingSecnjaStart : pendingSecnjaStart // ignore: cast_nullable_to_non_nullable
+as LatLng?,
   ));
 }
 

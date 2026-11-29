@@ -172,25 +172,10 @@ extension _Status on MapTabState {
       // The sheet asks to confirm; this only deletes.
       onSwipeDelete: (location) => mapProvider.deleteLocation(location.id),
       onOpenParcel: _navigateToParcelDetail,
-      onAddByCoordinates: _showAddLocationByCoordinatesDialog,
+      onShareSecnja: (parcel) => unawaited(runSecnjaShare(context, parcel)),
+      // Adds a point at the map centre; the dialog lets the user edit it.
+      onAddByCoordinates: () =>
+          unawaited(_showAddLocationDialog(_mapController.camera.center)),
     );
-  }
-
-  /// Show dialog to add location by entering coordinates manually
-  Future<void> _showAddLocationByCoordinatesDialog() async {
-    final result = await MapDialogs.showAddLocationByCoordinatesDialog(
-      context: context,
-    );
-
-    if (result != null) {
-      await _addLocation(result.name, result.latitude, result.longitude);
-      // Center map on newly added location
-      if (!mounted) return;
-      _camera.moveTo(
-        LatLng(result.latitude, result.longitude),
-        15,
-        reduced: Motion.reduced(context),
-      );
-    }
   }
 }

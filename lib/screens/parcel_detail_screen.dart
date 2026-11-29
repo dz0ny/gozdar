@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:share_plus/share_plus.dart';
 
+import '../models/cut_entry.dart';
 import '../models/parcel.dart';
 import '../models/map_location.dart';
 import '../models/log_entry.dart';
@@ -39,7 +40,7 @@ import '../services/parcel_pdf_service.dart';
 import '../providers/logs_provider.dart';
 import '../providers/map_provider.dart';
 import '../utils/decimal_input.dart';
-import '../utils/formats.dart';
+import '../widgets/cut_entry_dialog.dart';
 import '../widgets/navigate_to_sheet.dart';
 import '../widgets/notes_editor_sheet.dart';
 import '../widgets/parcel_info_widgets.dart';
@@ -71,6 +72,7 @@ class _ParcelDetailScreenState extends ConsumerState<ParcelDetailScreen> {
   bool _isLoading = false;
   List<MapLocation> _locationsInParcel = []; // Regular POIs
   List<MapLocation> _secnjaInParcel = []; // Trees marked for cutting
+  List<CutEntry> _cutEntries = const []; // Posekano history, newest first
   SecnjaShareState _secnjaShareState = SecnjaShareState.notShared;
 
   /// True when the owner withdrew the list these trees came from.
@@ -92,6 +94,7 @@ class _ParcelDetailScreenState extends ConsumerState<ParcelDetailScreen> {
     _parcel = widget.parcel;
     _loadLocationsInParcel().then((_) => _refreshImportedTrees());
     _loadLogsInParcel();
+    _reloadCut();
     _lookUpOwner();
     _lookUpValuation();
     _loadMosaic();
@@ -146,12 +149,52 @@ class _ParcelDetailScreenState extends ConsumerState<ParcelDetailScreen> {
     _loadLogsInParcel();
   }
 
+  /// The owner can mark trees on a saved parcel with a shape. Trees from a
+  /// logger's link stay the owner's list, so those parcels get no button.
+  bool get _canMarkSecnja =>
+      _parcel.id != 0 &&
+      _parcel.polygon.isNotEmpty &&
+      !_secnjaInParcel.any((m) => m.sourceShareId != null);
+
   /// Deletes one tree after a swipe, then refreshes the card and the map.
   Future<bool> _deleteSecnjaMark(MapLocation mark) async {
     final mapProvider = ref.read(mapNotifierProvider.notifier);
     final deleted = await mapProvider.deleteLocation(mark.id);
     if (deleted) await _loadLocationsInParcel();
     return deleted;
+  }
+
+  /// The marked trees are felled: adds them to Posekano and clears the list.
+  Future<void> _moveSecnjaToCut() async {
+    final marks = List.of(_secnjaInParcel);
+    if (marks.isEmpty) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.l10n.secnjaMoveToCutTitle),
+        content: Text(context.l10n.secnjaMoveToCutBody(marks.length)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(context.l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(context.l10n.secnjaMoveToCut),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await _databaseService.moveSecnjaToCut(
+      _parcel.id,
+      note: context.l10n.cutEntryFromSecnja,
+    );
+    if (!mounted) return;
+    // The map drops the deleted marks on its next load.
+    await ref.read(mapNotifierProvider.notifier).loadLocations();
+    await _loadLocationsInParcel();
+    await _reloadCut();
   }
 
   /// Picks up the owner's changes to the lists these trees came from.
@@ -842,106 +885,7 @@ class _ParcelDetailScreenState extends ConsumerState<ParcelDetailScreen> {
     }
   }
 
-  Future<void> _logWoodCut() async {
-    final volumeController = TextEditingController();
-    final treesController = TextEditingController(text: '1');
-
-    final result = await showDialog<({double? volume, int trees})>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.l10n.parcelLogCutTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.l10n.parcelCutCurrent(Fmt.num(_parcel.woodCut, 2)),
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            if (_parcel.woodAllowance > 0) ...[
-              const SizedBox(height: 4),
-              Text(
-                context.l10n.parcelCutRemaining(
-                  Fmt.num(_parcel.woodRemaining, 2),
-                ),
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: Colors.green),
-              ),
-            ],
-            const SizedBox(height: 16),
-            TextField(
-              controller: volumeController,
-              decoration: InputDecoration(
-                labelText: context.l10n.parcelCutAddLabel,
-                hintText: context.l10n.parcelCutAddHint,
-                border: const OutlineInputBorder(),
-                suffixText: 'm³',
-              ),
-              autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              inputFormatters: [DecimalTextInputFormatter()],
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: treesController,
-              decoration: InputDecoration(
-                labelText: context.l10n.parcelTreesCountLabel,
-                hintText: context.l10n.parcelTreesCountHint,
-                border: const OutlineInputBorder(),
-                suffixText: context.l10n.parcelTreesUnit,
-              ),
-              keyboardType: TextInputType.number,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(context.l10n.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              final volume = parseDecimal(volumeController.text);
-              final trees = int.tryParse(treesController.text) ?? 0;
-              Navigator.of(context).pop((volume: volume, trees: trees));
-            },
-            child: Text(context.l10n.commonAdd),
-          ),
-        ],
-      ),
-    );
-
-    if (result == null) return;
-
-    final volume = result.volume;
-    if (volume == null || volume <= 0) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.parcelCutInvalidAmount)),
-        );
-      }
-      return;
-    }
-
-    final newWoodCut = _parcel.woodCut + volume;
-    final newTreesCut = _parcel.treesCut + result.trees;
-    await _updateParcel(
-      _parcel.copyWith(woodCut: newWoodCut, treesCut: newTreesCut),
-    );
-
-    if (mounted) {
-      final message = result.trees > 0
-          ? context.l10n.parcelCutAddedWithTrees(
-              Fmt.num(volume, 2),
-              result.trees,
-            )
-          : context.l10n.parcelCutAdded(Fmt.num(volume, 2));
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
-    }
-  }
+  Future<void> _logWoodCut() => _addCutEntry(focusTrees: false);
 
   Future<void> _resetWoodCut() async {
     final confirmed = await showDialog<bool>(
@@ -964,48 +908,62 @@ class _ParcelDetailScreenState extends ConsumerState<ParcelDetailScreen> {
     );
 
     if (confirmed == true) {
-      await _updateParcel(_parcel.copyWith(woodCut: 0.0));
+      await _databaseService.resetCut(_parcel.id, wood: true);
+      await _reloadCut();
     }
   }
 
-  Future<void> _logTreesCut() async {
-    final controller = TextEditingController(text: '1');
+  Future<void> _logTreesCut() => _addCutEntry(focusTrees: true);
 
-    final result = await showDialog<int>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.l10n.parcelAddTreesTitle),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            labelText: context.l10n.parcelTreesCountLabel,
-            suffixText: context.l10n.parcelTreesUnit,
-            border: const OutlineInputBorder(),
-          ),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(context.l10n.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              final value = int.tryParse(controller.text);
-              Navigator.of(context).pop(value);
-            },
-            child: Text(context.l10n.commonAdd),
-          ),
-        ],
+  /// Adds one entry to the Posekano history.
+  Future<void> _addCutEntry({required bool focusTrees}) async {
+    final result = await CutEntryDialog.show(
+      context,
+      initial: CutEntry(
+        parcelId: _parcel.id,
+        createdAt: DateTime.now(),
+        trees: focusTrees ? 1 : 0,
       ),
+      focusTrees: focusTrees,
     );
+    if (result is! CutEntrySaved) return;
+    await _databaseService.addCutEntry(result.entry);
+    await _reloadCut();
+  }
 
-    if (result != null && result > 0) {
-      await _updateParcel(
-        _parcel.copyWith(treesCut: _parcel.treesCut + result),
-      );
+  /// Edits or deletes one entry of the history.
+  Future<void> _editCutEntry(CutEntry entry) async {
+    final result = await CutEntryDialog.show(
+      context,
+      initial: entry,
+      isEdit: true,
+    );
+    switch (result) {
+      case CutEntrySaved(:final entry):
+        await _databaseService.updateCutEntry(entry);
+      case CutEntryDeleted():
+        await _databaseService.deleteCutEntry(entry);
+      case null:
+        return;
     }
+    await _reloadCut();
+  }
+
+  /// Reads the history and the totals it adds up to.
+  Future<void> _reloadCut() async {
+    if (_parcel.id == 0) return;
+    final entries = await _databaseService.getCutEntries(_parcel.id);
+    final fresh = await _databaseService.getParcel(_parcel.id);
+    if (!mounted) return;
+    setState(() {
+      _cutEntries = entries;
+      if (fresh != null) {
+        _parcel = _parcel.copyWith(
+          woodCut: fresh.woodCut,
+          treesCut: fresh.treesCut,
+        );
+      }
+    });
   }
 
   Future<void> _resetTreesCut() async {
@@ -1029,7 +987,8 @@ class _ParcelDetailScreenState extends ConsumerState<ParcelDetailScreen> {
     );
 
     if (confirmed == true) {
-      await _updateParcel(_parcel.copyWith(treesCut: 0));
+      await _databaseService.resetCut(_parcel.id, wood: false);
+      await _reloadCut();
     }
   }
 
@@ -1355,6 +1314,8 @@ class _ParcelDetailScreenState extends ConsumerState<ParcelDetailScreen> {
                     onResetTrees: _resetTreesCut,
                     onLogWoodCut: _logWoodCut,
                     onLogTreesCut: _logTreesCut,
+                    history: _cutEntries,
+                    onEditEntry: _editCutEntry,
                   ),
 
                   // Logs Card (logs geolocated within parcel)
@@ -1368,7 +1329,9 @@ class _ParcelDetailScreenState extends ConsumerState<ParcelDetailScreen> {
                   ],
 
                   // Sečnja Card (trees marked for cutting within parcel)
-                  if (_secnjaInParcel.isNotEmpty || _parcel.isShared) ...[
+                  if (_secnjaInParcel.isNotEmpty ||
+                      _parcel.isShared ||
+                      _canMarkSecnja) ...[
                     const SizedBox(height: 16),
                     Builder(
                       key: _secnjaCardKey,
@@ -1384,6 +1347,10 @@ class _ParcelDetailScreenState extends ConsumerState<ParcelDetailScreen> {
                         onRevoke: () =>
                             _runSecnja(() => runSecnjaRevoke(context, _parcel)),
                         onDelete: _deleteSecnjaMark,
+                        onMoveToCut: _moveSecnjaToCut,
+                        onMark: _canMarkSecnja
+                            ? () => goToMapForSecnja(context, _parcel.center)
+                            : null,
                         onStartNavigation: (point, name) =>
                             NavigateToSheet.show(
                               context,

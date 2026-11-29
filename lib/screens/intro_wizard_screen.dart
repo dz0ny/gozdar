@@ -466,12 +466,6 @@ class _IntroWizardScreenState extends State<IntroWizardScreen> {
               iconColor: Colors.red,
             ),
             _buildInfoRow(
-              Icons.forest,
-              context.l10n.introLongPressAddLogs,
-              context.l10n.introLongPressAddLogsDesc,
-              iconColor: Colors.brown,
-            ),
-            _buildInfoRow(
               Icons.carpenter,
               context.l10n.introLongPressMarkCut,
               context.l10n.introLongPressMarkCutDesc,

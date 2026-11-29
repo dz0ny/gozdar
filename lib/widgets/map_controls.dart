@@ -16,6 +16,9 @@ class MapControls extends StatelessWidget {
   final int locationsCount;
   final VoidCallback onLayerSelectorPressed;
   final VoidCallback onGpsPressed;
+
+  /// Starts marking trees for felling where the user stands. Null hides it.
+  final VoidCallback? onSecnjaPressed;
   final VoidCallback? onLocationsPressed;
   final VoidCallback onSearchPressed;
 
@@ -31,12 +34,14 @@ class MapControls extends StatelessWidget {
     required this.onLayerSelectorPressed,
     required this.onGpsPressed,
     required this.onSearchPressed,
+    this.onSecnjaPressed,
     this.onLocationsPressed,
     this.hideBottomControls = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final hasLocations = onLocationsPressed != null;
     return Stack(
       children: [
         // Top right: layers and search (zoom is pinch-only)
@@ -76,10 +81,8 @@ class MapControls extends StatelessWidget {
               child: const Icon(Icons.my_location),
             ),
           ),
-        // Bottom left: Saved locations (only show if there are locations)
-        if (!hideBottomControls &&
-            locationsCount > 0 &&
-            onLocationsPressed != null)
+        // Bottom left: saved locations, always there: adding a point starts here
+        if (!hideBottomControls && hasLocations)
           Positioned(
             bottom: 8,
             left: 4,
@@ -88,11 +91,26 @@ class MapControls extends StatelessWidget {
               onPressed: onLocationsPressed,
               tooltip: context.l10n.mapwSavedLocations,
               child: Badge(
+                isLabelVisible: locationsCount > 0,
                 label: Text('$locationsCount'),
                 backgroundColor: Theme.of(context).colorScheme.tertiary,
                 textColor: Theme.of(context).colorScheme.onTertiary,
                 child: const Icon(Icons.location_on),
               ),
+            ),
+          ),
+        // Bottom left, above saved locations: mark trees for the logger.
+        if (!hideBottomControls && onSecnjaPressed != null)
+          Positioned(
+            bottom: hasLocations ? 80 : 8,
+            left: 4,
+            child: FloatingActionButton(
+              heroTag: 'map_secnja',
+              onPressed: onSecnjaPressed,
+              tooltip: context.l10n.mapwMarkFellingTitle,
+              backgroundColor: Colors.deepOrange,
+              foregroundColor: Colors.white,
+              child: const Icon(Icons.carpenter),
             ),
           ),
       ],

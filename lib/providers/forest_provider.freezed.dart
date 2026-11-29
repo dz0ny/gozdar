@@ -16,7 +16,8 @@ T _$identity<T>(T value) => value;
 mixin _$ForestData {
 
  List<Parcel> get parcels;/// Sečnja marks per parcel id, for the count on each row.
- Map<int, int> get secnjaCounts;
+ Map<int, int> get secnjaCounts;/// Parcels whose marks came from a logger's link, not the owner's own.
+ Set<int> get importedSecnjaParcels;
 /// Create a copy of ForestData
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,20 +29,20 @@ $ForestDataCopyWith<ForestData> get copyWith => _$ForestDataCopyWithImpl<ForestD
 @override
 bool operator ==(Object other) {
   final _this = this as ForestData;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ForestData&&const DeepCollectionEquality().equals(other.parcels, _this.parcels)&&const DeepCollectionEquality().equals(other.secnjaCounts, _this.secnjaCounts));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ForestData&&const DeepCollectionEquality().equals(other.parcels, _this.parcels)&&const DeepCollectionEquality().equals(other.secnjaCounts, _this.secnjaCounts)&&const DeepCollectionEquality().equals(other.importedSecnjaParcels, _this.importedSecnjaParcels));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ForestData;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.parcels),const DeepCollectionEquality().hash(_this.secnjaCounts));
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.parcels),const DeepCollectionEquality().hash(_this.secnjaCounts),const DeepCollectionEquality().hash(_this.importedSecnjaParcels));
 }
 
 @override
 String toString() {
   final _this = this as ForestData;
-  return 'ForestData(parcels: ${_this.parcels}, secnjaCounts: ${_this.secnjaCounts})';
+  return 'ForestData(parcels: ${_this.parcels}, secnjaCounts: ${_this.secnjaCounts}, importedSecnjaParcels: ${_this.importedSecnjaParcels})';
 }
 
 
@@ -52,7 +53,7 @@ abstract mixin class $ForestDataCopyWith<$Res>  {
   factory $ForestDataCopyWith(ForestData value, $Res Function(ForestData) _then) = _$ForestDataCopyWithImpl;
 @useResult
 $Res call({
- List<Parcel> parcels, Map<int, int> secnjaCounts
+ List<Parcel> parcels, Map<int, int> secnjaCounts, Set<int> importedSecnjaParcels
 });
 
 
@@ -69,11 +70,12 @@ class _$ForestDataCopyWithImpl<$Res>
 
 /// Create a copy of ForestData
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? parcels = null,Object? secnjaCounts = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? parcels = null,Object? secnjaCounts = null,Object? importedSecnjaParcels = null,}) {
   return _then(ForestData(
 parcels: null == parcels ? _self.parcels : parcels // ignore: cast_nullable_to_non_nullable
 as List<Parcel>,secnjaCounts: null == secnjaCounts ? _self.secnjaCounts : secnjaCounts // ignore: cast_nullable_to_non_nullable
-as Map<int, int>,
+as Map<int, int>,importedSecnjaParcels: null == importedSecnjaParcels ? _self.importedSecnjaParcels : importedSecnjaParcels // ignore: cast_nullable_to_non_nullable
+as Set<int>,
   ));
 }
 
@@ -158,10 +160,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Parcel> parcels,  Map<int, int> secnjaCounts)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Parcel> parcels,  Map<int, int> secnjaCounts,  Set<int> importedSecnjaParcels)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ForestData() when $default != null:
-return $default(_that.parcels,_that.secnjaCounts);case _:
+return $default(_that.parcels,_that.secnjaCounts,_that.importedSecnjaParcels);case _:
   return orElse();
 
 }
@@ -179,10 +181,10 @@ return $default(_that.parcels,_that.secnjaCounts);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Parcel> parcels,  Map<int, int> secnjaCounts)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Parcel> parcels,  Map<int, int> secnjaCounts,  Set<int> importedSecnjaParcels)  $default,) {final _that = this;
 switch (_that) {
 case _ForestData():
-return $default(_that.parcels,_that.secnjaCounts);case _:
+return $default(_that.parcels,_that.secnjaCounts,_that.importedSecnjaParcels);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -199,10 +201,10 @@ return $default(_that.parcels,_that.secnjaCounts);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Parcel> parcels,  Map<int, int> secnjaCounts)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Parcel> parcels,  Map<int, int> secnjaCounts,  Set<int> importedSecnjaParcels)?  $default,) {final _that = this;
 switch (_that) {
 case _ForestData() when $default != null:
-return $default(_that.parcels,_that.secnjaCounts);case _:
+return $default(_that.parcels,_that.secnjaCounts,_that.importedSecnjaParcels);case _:
   return null;
 
 }
@@ -214,7 +216,7 @@ return $default(_that.parcels,_that.secnjaCounts);case _:
 
 
 class _ForestData implements ForestData {
-  const _ForestData({ List<Parcel> parcels = const <Parcel>[],  Map<int, int> secnjaCounts = const <int, int>{}}): _parcels = parcels,_secnjaCounts = secnjaCounts;
+  const _ForestData({ List<Parcel> parcels = const <Parcel>[],  Map<int, int> secnjaCounts = const <int, int>{},  Set<int> importedSecnjaParcels = const <int>{}}): _parcels = parcels,_secnjaCounts = secnjaCounts,_importedSecnjaParcels = importedSecnjaParcels;
   
 
  final  List<Parcel> _parcels;
@@ -233,6 +235,15 @@ class _ForestData implements ForestData {
   return EqualUnmodifiableMapView(_secnjaCounts);
 }
 
+/// Parcels whose marks came from a logger's link, not the owner's own.
+ final  Set<int> _importedSecnjaParcels;
+/// Parcels whose marks came from a logger's link, not the owner's own.
+@override@JsonKey() Set<int> get importedSecnjaParcels {
+  if (_importedSecnjaParcels is EqualUnmodifiableSetView) return _importedSecnjaParcels;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableSetView(_importedSecnjaParcels);
+}
+
 
 /// Create a copy of ForestData
 /// with the given fields replaced by the non-null parameter values.
@@ -244,18 +255,18 @@ _$ForestDataCopyWith<_ForestData> get copyWith => __$ForestDataCopyWithImpl<_For
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ForestData&&const DeepCollectionEquality().equals(other.parcels, _parcels)&&const DeepCollectionEquality().equals(other.secnjaCounts, _secnjaCounts));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ForestData&&const DeepCollectionEquality().equals(other.parcels, _parcels)&&const DeepCollectionEquality().equals(other.secnjaCounts, _secnjaCounts)&&const DeepCollectionEquality().equals(other.importedSecnjaParcels, _importedSecnjaParcels));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_parcels),const DeepCollectionEquality().hash(_secnjaCounts));
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_parcels),const DeepCollectionEquality().hash(_secnjaCounts),const DeepCollectionEquality().hash(_importedSecnjaParcels));
 }
 
 @override
 String toString() {
-    return 'ForestData(parcels: $parcels, secnjaCounts: $secnjaCounts)';
+    return 'ForestData(parcels: $parcels, secnjaCounts: $secnjaCounts, importedSecnjaParcels: $importedSecnjaParcels)';
 }
 
 
@@ -266,7 +277,7 @@ abstract mixin class _$ForestDataCopyWith<$Res> implements $ForestDataCopyWith<$
   factory _$ForestDataCopyWith(_ForestData value, $Res Function(_ForestData) _then) = __$ForestDataCopyWithImpl;
 @override @useResult
 $Res call({
- List<Parcel> parcels, Map<int, int> secnjaCounts
+ List<Parcel> parcels, Map<int, int> secnjaCounts, Set<int> importedSecnjaParcels
 });
 
 
@@ -283,11 +294,12 @@ class __$ForestDataCopyWithImpl<$Res>
 
 /// Create a copy of ForestData
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? parcels = null,Object? secnjaCounts = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? parcels = null,Object? secnjaCounts = null,Object? importedSecnjaParcels = null,}) {
   return _then(_ForestData(
 parcels: null == parcels ? _self._parcels : parcels // ignore: cast_nullable_to_non_nullable
 as List<Parcel>,secnjaCounts: null == secnjaCounts ? _self._secnjaCounts : secnjaCounts // ignore: cast_nullable_to_non_nullable
-as Map<int, int>,
+as Map<int, int>,importedSecnjaParcels: null == importedSecnjaParcels ? _self._importedSecnjaParcels : importedSecnjaParcels // ignore: cast_nullable_to_non_nullable
+as Set<int>,
   ));
 }
 

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/cut_entry.dart';
 import '../models/parcel.dart';
 import '../l10n/l10n.dart';
 import '../utils/formats.dart';
@@ -13,6 +14,12 @@ class ParcelWoodTrackingCard extends StatelessWidget {
   final VoidCallback onLogWoodCut;
   final VoidCallback onLogTreesCut;
 
+  /// Posekano history, newest first.
+  final List<CutEntry> history;
+
+  /// Opens an entry to change or delete it.
+  final ValueChanged<CutEntry>? onEditEntry;
+
   const ParcelWoodTrackingCard({
     super.key,
     required this.parcel,
@@ -21,7 +28,52 @@ class ParcelWoodTrackingCard extends StatelessWidget {
     required this.onResetTrees,
     required this.onLogWoodCut,
     required this.onLogTreesCut,
+    this.history = const [],
+    this.onEditEntry,
   });
+
+  /// "1,25 m³ · 3 drevesa", leaving out what is zero.
+  String _summary(BuildContext context, CutEntry e) => [
+    if (e.volume > 0) Fmt.m3(e.volume),
+    if (e.trees > 0) context.l10n.secnjaMarkedCount(e.trees),
+  ].join(' · ');
+
+  Widget _history(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Theme(
+      // No divider lines around the tile; the card has its own.
+      data: theme.copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: EdgeInsets.zero,
+        leading: Icon(Icons.history, color: muted),
+        title: Text(
+          context.l10n.cutHistoryTitle(history.length),
+          style: theme.textTheme.titleSmall,
+        ),
+        children: [
+          for (final e in history)
+            ListTile(
+              dense: true,
+              contentPadding: const EdgeInsets.only(left: 40),
+              title: Text(
+                '+ ${_summary(context, e)}',
+                style: theme.textTheme.bodyLarge,
+              ),
+              subtitle: Text(
+                [Fmt.date(e.createdAt), ?e.note].join(' · '),
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+              trailing: onEditEntry == null
+                  ? null
+                  : Icon(Icons.edit, size: 18, color: muted),
+              onTap: onEditEntry == null ? null : () => onEditEntry!(e),
+            ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -209,6 +261,10 @@ class ParcelWoodTrackingCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (history.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              _history(context),
+            ],
           ],
         ),
       ),

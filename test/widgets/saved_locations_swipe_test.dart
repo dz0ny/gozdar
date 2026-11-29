@@ -32,6 +32,9 @@ void main() {
         ),
       ),
     );
+    // Groups start closed.
+    await tester.tap(find.text('Izven parcele'));
+    await tester.pump();
     return deleted;
   }
 

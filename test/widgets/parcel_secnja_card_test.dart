@@ -53,6 +53,7 @@ void main() {
     required int count,
     required SecnjaShareState state,
     bool importWithdrawn = false,
+    bool canMark = false,
   }) async {
     final calls = <String>[];
     await tester.pumpWidget(
@@ -70,6 +71,7 @@ void main() {
               importWithdrawn: importWithdrawn,
               onShare: () => calls.add('share'),
               onRevoke: () => calls.add('revoke'),
+              onMark: canMark ? () => calls.add('mark') : null,
             ),
           ),
         ),
@@ -136,6 +138,32 @@ void main() {
   testWidgets('not shared with zero marks renders nothing', (tester) async {
     await pumpCard(tester, count: 0, state: SecnjaShareState.notShared);
     expect(find.byType(Card), findsNothing);
+  });
+
+  testWidgets('zero marks with onMark shows the hint and starts marking', (
+    tester,
+  ) async {
+    final calls = await pumpCard(
+      tester,
+      count: 0,
+      state: SecnjaShareState.notShared,
+      canMark: true,
+    );
+    expect(find.text('Sečnja (0)'), findsOneWidget);
+    expect(find.text('Deli sekaču'), findsNothing);
+    await tester.tap(find.text('Označi drevesa'));
+    expect(calls, ['mark']);
+  });
+
+  testWidgets('marks with onMark offers to mark more trees', (tester) async {
+    final calls = await pumpCard(
+      tester,
+      count: 2,
+      state: SecnjaShareState.notShared,
+      canMark: true,
+    );
+    await tester.tap(find.text('Označi še drevesa'));
+    expect(calls, ['mark']);
   });
 }
 

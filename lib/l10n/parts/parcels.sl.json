@@ -544,8 +544,54 @@
   },
   "secnjaMarkAction": "Označi",
   "secnjaFinish": "Končaj",
+  "secnjaEmptyHint": "Greš z revirnim gozdarjem odkazovat? Pri vsakem odkazanem drevesu tapni Označi, nato seznam s točkami GPS deli sekaču.",
+  "secnjaStartMarking": "Označi drevesa",
+  "secnjaMarkMore": "Označi še drevesa",
+  "secnjaFinishHint": "Parcela {parcel}. Pošlji seznam sekaču zdaj, dokler si še v gozdu.",
+  "@secnjaFinishHint": {
+    "placeholders": {
+      "parcel": {
+        "type": "String"
+      }
+    }
+  },
+  "secnjaOpenParcel": "Odpri parcelo",
+  "secnjaShareShort": "Deli sekaču",
+  "secnjaListEmpty": "Na tej parceli še ni označenih dreves.",
+  "speciesAddTooltip": "Dodaj drevesno vrsto",
+  "secnjaMoveToCut": "V posekano",
+  "secnjaMoveToCutCount": "V posekano ({count})",
+  "@secnjaMoveToCutCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "secnjaMoveToCutTitle": "Drevesa so posekana?",
+  "secnjaMoveToCutBody": "{count, plural, one{{count} drevo se prišteje k posekanim, oznaka se izbriše s seznama.} two{{count} drevesi se prištejeta k posekanim, oznaki se izbrišeta s seznama.} few{{count} drevesa se prištejejo k posekanim, oznake se izbrišejo s seznama.} other{{count} dreves se prišteje k posekanim, oznake se izbrišejo s seznama.}}",
+  "@secnjaMoveToCutBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cutEntryEditTitle": "Uredi posek",
+  "cutEntryVolumeLabel": "Posekano (m³)",
+  "cutEntryEmpty": "Vnesite m³ ali število dreves",
+  "cutEntryFromSecnja": "iz sečnje",
+  "cutHistoryTitle": "Zgodovina ({count})",
+  "@cutHistoryTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "secnjaLater": "Kasneje",
   "secnjaHere": "Tu stojim",
-  "secnjaMarkingTitle": "🪓 Sečnja · {parcel}",
+  "secnjaMarkingTitle": "Sečnja · {parcel}",
   "@secnjaMarkingTitle": {
     "placeholders": {
       "parcel": {

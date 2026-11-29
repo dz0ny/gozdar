@@ -1921,12 +1921,6 @@ abstract class AppLocalizations {
   /// **'Točka'**
   String get mapwMenuPoint;
 
-  /// No description provided for @mapwMenuLogs.
-  ///
-  /// In sl, this message translates to:
-  /// **'Hlodovina'**
-  String get mapwMenuLogs;
-
   /// No description provided for @mapwMenuFelling.
   ///
   /// In sl, this message translates to:
@@ -3787,6 +3781,114 @@ abstract class AppLocalizations {
   /// **'Končaj'**
   String get secnjaFinish;
 
+  /// No description provided for @secnjaEmptyHint.
+  ///
+  /// In sl, this message translates to:
+  /// **'Greš z revirnim gozdarjem odkazovat? Pri vsakem odkazanem drevesu tapni Označi, nato seznam s točkami GPS deli sekaču.'**
+  String get secnjaEmptyHint;
+
+  /// No description provided for @secnjaStartMarking.
+  ///
+  /// In sl, this message translates to:
+  /// **'Označi drevesa'**
+  String get secnjaStartMarking;
+
+  /// No description provided for @secnjaMarkMore.
+  ///
+  /// In sl, this message translates to:
+  /// **'Označi še drevesa'**
+  String get secnjaMarkMore;
+
+  /// No description provided for @secnjaFinishHint.
+  ///
+  /// In sl, this message translates to:
+  /// **'Parcela {parcel}. Pošlji seznam sekaču zdaj, dokler si še v gozdu.'**
+  String secnjaFinishHint(String parcel);
+
+  /// No description provided for @secnjaOpenParcel.
+  ///
+  /// In sl, this message translates to:
+  /// **'Odpri parcelo'**
+  String get secnjaOpenParcel;
+
+  /// No description provided for @secnjaShareShort.
+  ///
+  /// In sl, this message translates to:
+  /// **'Deli sekaču'**
+  String get secnjaShareShort;
+
+  /// No description provided for @secnjaListEmpty.
+  ///
+  /// In sl, this message translates to:
+  /// **'Na tej parceli še ni označenih dreves.'**
+  String get secnjaListEmpty;
+
+  /// No description provided for @speciesAddTooltip.
+  ///
+  /// In sl, this message translates to:
+  /// **'Dodaj drevesno vrsto'**
+  String get speciesAddTooltip;
+
+  /// No description provided for @secnjaMoveToCut.
+  ///
+  /// In sl, this message translates to:
+  /// **'V posekano'**
+  String get secnjaMoveToCut;
+
+  /// No description provided for @secnjaMoveToCutCount.
+  ///
+  /// In sl, this message translates to:
+  /// **'V posekano ({count})'**
+  String secnjaMoveToCutCount(int count);
+
+  /// No description provided for @secnjaMoveToCutTitle.
+  ///
+  /// In sl, this message translates to:
+  /// **'Drevesa so posekana?'**
+  String get secnjaMoveToCutTitle;
+
+  /// No description provided for @secnjaMoveToCutBody.
+  ///
+  /// In sl, this message translates to:
+  /// **'{count, plural, one{{count} drevo se prišteje k posekanim, oznaka se izbriše s seznama.} two{{count} drevesi se prištejeta k posekanim, oznaki se izbrišeta s seznama.} few{{count} drevesa se prištejejo k posekanim, oznake se izbrišejo s seznama.} other{{count} dreves se prišteje k posekanim, oznake se izbrišejo s seznama.}}'**
+  String secnjaMoveToCutBody(int count);
+
+  /// No description provided for @cutEntryEditTitle.
+  ///
+  /// In sl, this message translates to:
+  /// **'Uredi posek'**
+  String get cutEntryEditTitle;
+
+  /// No description provided for @cutEntryVolumeLabel.
+  ///
+  /// In sl, this message translates to:
+  /// **'Posekano (m³)'**
+  String get cutEntryVolumeLabel;
+
+  /// No description provided for @cutEntryEmpty.
+  ///
+  /// In sl, this message translates to:
+  /// **'Vnesite m³ ali število dreves'**
+  String get cutEntryEmpty;
+
+  /// No description provided for @cutEntryFromSecnja.
+  ///
+  /// In sl, this message translates to:
+  /// **'iz sečnje'**
+  String get cutEntryFromSecnja;
+
+  /// No description provided for @cutHistoryTitle.
+  ///
+  /// In sl, this message translates to:
+  /// **'Zgodovina ({count})'**
+  String cutHistoryTitle(int count);
+
+  /// No description provided for @secnjaLater.
+  ///
+  /// In sl, this message translates to:
+  /// **'Kasneje'**
+  String get secnjaLater;
+
   /// No description provided for @secnjaHere.
   ///
   /// In sl, this message translates to:
@@ -3796,7 +3898,7 @@ abstract class AppLocalizations {
   /// No description provided for @secnjaMarkingTitle.
   ///
   /// In sl, this message translates to:
-  /// **'🪓 Sečnja · {parcel}'**
+  /// **'Sečnja · {parcel}'**
   String secnjaMarkingTitle(String parcel);
 
   /// No description provided for @secnjaMarkedCount.
@@ -5022,18 +5124,6 @@ abstract class AppLocalizations {
   /// **'Shrani lokacijo (mejnik, skladišče)'**
   String get introLongPressAddPointDesc;
 
-  /// No description provided for @introLongPressAddLogs.
-  ///
-  /// In sl, this message translates to:
-  /// **'Dodaj hlodovino'**
-  String get introLongPressAddLogs;
-
-  /// No description provided for @introLongPressAddLogsDesc.
-  ///
-  /// In sl, this message translates to:
-  /// **'Beleženje hloda z GPS koordinatami'**
-  String get introLongPressAddLogsDesc;
-
   /// No description provided for @introLongPressMarkCut.
   ///
   /// In sl, this message translates to:
@@ -5361,7 +5451,7 @@ abstract class AppLocalizations {
   /// No description provided for @introSecnjaMarkDesc.
   ///
   /// In sl, this message translates to:
-  /// **'Dolgo pritisni karto → Dodaj → Sečnja. Nameri križec na drevo in tapni Označi. Vrsto izbereš enkrat.'**
+  /// **'Na karti tapni gumb Sečnja ali v parceli Označi drevesa. Nameri križec na drevo in tapni Označi. Vrsto izbereš enkrat.'**
   String get introSecnjaMarkDesc;
 
   /// No description provided for @introSecnjaShareTitle.

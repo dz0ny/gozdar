@@ -73,6 +73,14 @@ void main() {
 
     double y(String text) => tester.getTopLeft(find.text(text)).dy;
 
+    // Groups start closed: only the parcel headers show.
+    expect(find.text('Izvir'), findsNothing);
+    expect(find.text('Mejnik'), findsNothing);
+    for (final header in ['Akacije', 'Bukovje', 'Izven parcele']) {
+      await tester.tap(find.text(header));
+      await tester.pump();
+    }
+
     // Parcel headers sorted by name, "Izven parcele" last.
     expect(find.text('Akacije'), findsOneWidget);
     expect(find.text('Bukovje'), findsOneWidget);
@@ -130,8 +138,50 @@ void main() {
       expect(find.text('304549 - 10000'), findsNothing);
       expect(find.text('10000'), findsOneWidget);
       expect(find.text('KO 304549 · ŠKOPAC ANA'), findsOneWidget);
+      // Closed until its header is tapped; the eye opens the parcel.
+      expect(find.text('Smreka 1'), findsNothing);
       await tester.tap(find.text('10000'));
+      await tester.pump();
+      expect(find.text('Smreka 1'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.visibility));
       expect(opened, ['304549 - 10000']);
     },
   );
+
+  testWidgets('a closed group opens and closes on its header', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('sl'),
+        home: Scaffold(
+          body: SavedLocationsSheet(
+            parcels: [square(1, 'Bukovje', 46)],
+            locations: [
+              MapLocation(
+                id: 1,
+                name: 'Smreka 1',
+                latitude: 46.005,
+                longitude: 14.005,
+                type: LocationType.secnja,
+                parcelId: 1,
+              ),
+              MapLocation(id: 2, name: 'Daleč', latitude: 10, longitude: 10),
+            ],
+            onNavigate: (_) {},
+            onEdit: (_) {},
+            onDelete: (_) {},
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Smreka 1'), findsNothing);
+    await tester.tap(find.text('Bukovje'));
+    await tester.pump();
+    expect(find.text('Smreka 1'), findsOneWidget);
+    expect(find.text('Daleč'), findsNothing);
+    await tester.tap(find.text('Bukovje'));
+    await tester.pump();
+    expect(find.text('Smreka 1'), findsNothing);
+  });
 }

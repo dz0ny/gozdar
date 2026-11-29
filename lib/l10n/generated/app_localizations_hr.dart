@@ -1152,9 +1152,6 @@ class AppLocalizationsHr extends AppLocalizations {
   String get mapwMenuPoint => 'Točka';
 
   @override
-  String get mapwMenuLogs => 'Trupci';
-
-  @override
   String get mapwMenuFelling => 'Sječa';
 
   @override
@@ -2246,11 +2243,82 @@ class AppLocalizationsHr extends AppLocalizations {
   String get secnjaFinish => 'Završi';
 
   @override
+  String get secnjaEmptyHint =>
+      'Ideš s revirnikom doznačivati? Kod svakog doznačenog stabla dodirni Označi, zatim popis s GPS točkama podijeli sjekaču.';
+
+  @override
+  String get secnjaStartMarking => 'Označi stabla';
+
+  @override
+  String get secnjaMarkMore => 'Označi još stabala';
+
+  @override
+  String secnjaFinishHint(String parcel) {
+    return 'Čestica $parcel. Pošalji popis sjekaču sada, dok si još u šumi.';
+  }
+
+  @override
+  String get secnjaOpenParcel => 'Otvori česticu';
+
+  @override
+  String get secnjaShareShort => 'Podijeli';
+
+  @override
+  String get secnjaListEmpty => 'Na ovoj čestici još nema označenih stabala.';
+
+  @override
+  String get speciesAddTooltip => 'Dodaj vrstu drveća';
+
+  @override
+  String get secnjaMoveToCut => 'U posječeno';
+
+  @override
+  String secnjaMoveToCutCount(int count) {
+    return 'U posječeno ($count)';
+  }
+
+  @override
+  String get secnjaMoveToCutTitle => 'Stabla su posječena?';
+
+  @override
+  String secnjaMoveToCutBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count stabala se pribraja posječenima, oznake se brišu s popisa.',
+      few: '$count stabla se pribrajaju posječenima, oznake se brišu s popisa.',
+      one: '$count stablo se pribraja posječenima, oznaka se briše s popisa.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cutEntryEditTitle => 'Uredi sječu';
+
+  @override
+  String get cutEntryVolumeLabel => 'Posječeno (m³)';
+
+  @override
+  String get cutEntryEmpty => 'Unesite m³ ili broj stabala';
+
+  @override
+  String get cutEntryFromSecnja => 'iz sječe';
+
+  @override
+  String cutHistoryTitle(int count) {
+    return 'Povijest ($count)';
+  }
+
+  @override
+  String get secnjaLater => 'Kasnije';
+
+  @override
   String get secnjaHere => 'Ovdje sam';
 
   @override
   String secnjaMarkingTitle(String parcel) {
-    return '🪓 Sječa · $parcel';
+    return 'Sječa · $parcel';
   }
 
   @override
@@ -2995,13 +3063,6 @@ class AppLocalizationsHr extends AppLocalizations {
   String get introLongPressAddPointDesc => 'Spremi lokaciju (međaš, skladište)';
 
   @override
-  String get introLongPressAddLogs => 'Dodaj trupce';
-
-  @override
-  String get introLongPressAddLogsDesc =>
-      'Bilježenje trupca s GPS koordinatama';
-
-  @override
   String get introLongPressMarkCut => 'Označi sječu';
 
   @override
@@ -3175,7 +3236,7 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String get introSecnjaMarkDesc =>
-      'Dugo pritisni kartu → Dodaj → Sječa. Usmjeri križić na stablo i dodirni Označi. Vrstu biraš jednom.';
+      'Na karti dodirni gumb Sječa ili u čestici Označi stabla. Usmjeri križić na stablo i dodirni Označi. Vrstu biraš jednom.';
 
   @override
   String get introSecnjaShareTitle => 'Podijeli sjekaču';

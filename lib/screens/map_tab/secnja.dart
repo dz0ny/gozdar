@@ -2,11 +2,23 @@ part of '../map_tab.dart';
 
 /// Sečnja marking.
 extension _Secnja on MapTabState {
+  /// Starts marking where the user stands, or at the map centre without GPS.
+  Future<void> _startSecnjaAtGps() async {
+    final here = await _gpsPosition();
+    if (!mounted) return;
+    await _startSecnjaMarking(
+      here ?? _mapController.camera.center,
+      minZoom: MapTabState.secnjaZoom,
+    );
+  }
+
   /// Enters the sečnja marking mode with the crosshair on [position].
-  Future<void> _startSecnjaMarking(LatLng position) async {
+  /// [minZoom] zooms in that far when the map is further out.
+  Future<void> _startSecnjaMarking(LatLng position, {double? minZoom}) async {
+    final zoom = _mapController.camera.zoom;
     _camera.moveTo(
       position,
-      _mapController.camera.zoom,
+      minZoom != null && zoom < minZoom ? minZoom : zoom,
       reduced: Motion.reduced(context),
     );
     final species = await SpeciesService().getSpecies();
@@ -27,17 +39,50 @@ extension _Secnja on MapTabState {
     final db = DatabaseService();
     final center = _mapController.camera.center;
     final parcelId = await db.parcelIdAt(center);
+    final marks = parcelId == null
+        ? const <MapLocation>[]
+        : await db.getSecnjaByParcel(parcelId);
     final count = parcelId == null
         ? await db.countSecnjaWithoutParcel()
-        : (await db.getSecnjaByParcel(parcelId)).length;
+        : marks.length;
     final parcel = parcelId == null ? null : await db.getParcel(parcelId);
     if (!mounted || !_secnjaMarking) return;
+    // Not a saved parcel: name the cadastral one under the crosshair (the
+    // first mark imports it), so the header never reads "outside".
+    final cadastral = parcel == null ? await _secnjaCadastralAt(center) : null;
+    if (!mounted || !_secnjaMarking) return;
+    if (_mapController.camera.center != center) return; // moved meanwhile
+    final ko =
+        parcel?.cadastralMunicipality ?? cadastral?.cadastralMunicipality;
     _setState(() {
       _secnjaCount = count;
-      _secnjaTitle = parcel == null
-          ? L10n.current.secnjaOutsideParcel
-          : L10n.current.secnjaMarkingTitle(parcel.parcelNumber ?? parcel.name);
+      _secnjaParcelId = parcel?.id;
+      _secnjaMarks = marks.reversed.toList();
+      _secnjaTitle = parcel != null
+          ? L10n.current.secnjaMarkingTitle(parcel.parcelNumber ?? parcel.name)
+          : cadastral != null
+          ? L10n.current.secnjaMarkingTitle(cadastral.parcelNumber)
+          : L10n.current.secnjaOutsideParcel;
+      _secnjaPlace = ko == null
+          ? null
+          : _koLine(
+              ko,
+              OwnerLookupService.instance.koName(ko) ??
+                  KoLocator.instance.bySifko(ko)?.name,
+            );
     });
+  }
+
+  /// Cadastral parcel at [point]: the offline kataster first, else online.
+  Future<CadastralParcel?> _secnjaCadastralAt(LatLng point) async {
+    try {
+      await KoLocator.instance.ensureLoaded();
+      return await ref
+          .read(mapNotifierProvider.notifier)
+          .queryParcelAtLocation(point);
+    } catch (_) {
+      return null; // No kataster and no network: the header says so.
+    }
   }
 
   /// Marks the tree under the crosshair.
@@ -138,7 +183,7 @@ extension _Secnja on MapTabState {
   }
 
   /// Leaves the marking mode and offers to share the last marked parcel.
-  void _finishSecnjaMarking() {
+  Future<void> _finishSecnjaMarking() async {
     final marked = _secnjaSession.length;
     final parcelId = _secnjaSession.reversed
         .map((m) => m.parcelId)
@@ -148,29 +193,67 @@ extension _Secnja on MapTabState {
       _secnjaSession.clear();
     });
     if (marked == 0) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(L10n.current.secnjaMarkedSnack(marked)),
-        action: parcelId == null ? null : _secnjaShareSnackAction(parcelId),
-      ),
+    final parcel = parcelId == null
+        ? null
+        : await DatabaseService().getParcel(parcelId);
+    if (!mounted) return;
+    if (parcel == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.current.secnjaMarkedSnack(marked))),
+      );
+      return;
+    }
+    final choice = await SecnjaFinishSheet.show(
+      context,
+      marked: marked,
+      parcelLabel: parcel.parcelNumber ?? parcel.name,
+    );
+    if (!mounted) return;
+    switch (choice) {
+      case SecnjaFinishChoice.share:
+        await runSecnjaShare(context, parcel);
+      case SecnjaFinishChoice.openParcel:
+        await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (context) =>
+                ParcelDetailScreen(parcel: parcel, showSecnja: true),
+          ),
+        );
+      case null:
+        break;
+    }
+  }
+
+  /// Deli sekaču from the marking panel: leaves marking and sends the
+  /// parcel under the crosshair to the logger.
+  Future<void> _shareSecnjaNow() async {
+    final parcelId = _secnjaParcelId;
+    if (parcelId == null) return;
+    final parcel = await DatabaseService().getParcel(parcelId);
+    if (parcel == null || !mounted) return;
+    _setState(() {
+      _secnjaMarking = false;
+      _secnjaSession.clear();
+    });
+    await runSecnjaShare(context, parcel);
+  }
+
+  /// Moves the crosshair onto a tree from the panel's list.
+  void _showSecnjaMark(MapLocation mark) {
+    _camera.moveTo(
+      LatLng(mark.latitude, mark.longitude),
+      _mapController.camera.zoom,
+      reduced: Motion.reduced(context),
     );
   }
 
-  /// Snackbar action that opens [parcelId] at its Sečnja card, where the
-  /// owner sees the marks and shares them.
-  SnackBarAction _secnjaShareSnackAction(int parcelId) => SnackBarAction(
-    label: L10n.current.secnjaShareAction,
-    onPressed: () async {
-      final parcel = await DatabaseService().getParcel(parcelId);
-      if (parcel == null || !mounted) return;
-      await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          builder: (context) =>
-              ParcelDetailScreen(parcel: parcel, showSecnja: true),
-        ),
-      );
-    },
-  );
+  /// Deletes a tree from the panel's list.
+  Future<void> _deleteSecnjaMark(MapLocation mark) async {
+    await DatabaseService().deleteLocation(mark.id);
+    _secnjaSession.removeWhere((m) => m.id == mark.id);
+    if (!mounted) return;
+    await _refreshSecnjaHeader();
+  }
 
   Widget _buildSecnjaPanel() {
     return Positioned(
@@ -179,6 +262,7 @@ extension _Secnja on MapTabState {
       bottom: 0,
       child: SecnjaMarkingPanel(
         title: _secnjaTitle,
+        place: _secnjaPlace,
         count: _secnjaCount,
         species: _secnjaSpeciesList,
         selectedSpecies: _secnjaSpecies,
@@ -187,7 +271,13 @@ extension _Secnja on MapTabState {
         onUndo: _secnjaSession.isEmpty ? null : _undoSecnjaMark,
         onMark: _markSecnjaAtCrosshair,
         onLocate: _centerOnGpsLocation,
-        onFinish: _finishSecnjaMarking,
+        onFinish: () => unawaited(_finishSecnjaMarking()),
+        marks: _secnjaMarks,
+        onShowMark: _showSecnjaMark,
+        onDeleteMark: (m) => unawaited(_deleteSecnjaMark(m)),
+        onShare: _secnjaParcelId != null && _secnjaCount > 0
+            ? () => unawaited(_shareSecnjaNow())
+            : null,
       ),
     );
   }

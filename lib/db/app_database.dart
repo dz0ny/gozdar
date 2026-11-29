@@ -71,6 +71,18 @@ class LogEntries extends Table {
   IntColumn get parcelId => integer().nullable().references(Parcels, #id)();
 }
 
+/// History of Posekano: one row per recorded felling. `parcels.woodCut` and
+/// `parcels.treesCut` hold the sums, kept in step by DatabaseService.
+@DataClassName('DbCutEntry')
+class CutEntries extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get parcelId => integer().references(Parcels, #id)();
+  DateTimeColumn get createdAt => dateTime()();
+  IntColumn get trees => integer().withDefault(const Constant(0))();
+  RealColumn get volume => real().withDefault(const Constant(0.0))();
+  TextColumn get note => text().nullable()();
+}
+
 @DataClassName('DbMapLocation')
 class MapLocations extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -172,13 +184,14 @@ class OfflineTileEntries extends Table {
     OfflineTileStyles,
     OfflineTileEntries,
     LookupCache,
+    CutEntries,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -217,8 +230,39 @@ class AppDatabase extends _$AppDatabase {
         // Lookup caches move here from JSON files.
         await m.createTable(lookupCache);
       }
+      if (from < 8) {
+        await m.createTable(cutEntries);
+        await backfillCutEntries();
+      }
     },
   );
+
+  /// Turns the Posekano totals kept before the history into one opening
+  /// entry per parcel, dated when the parcel was added, so the history adds
+  /// up to what the parcel shows.
+  Future<void> backfillCutEntries() async {
+    final rows =
+        await (select(parcels)..where(
+              (t) =>
+                  t.woodCut.isBiggerThanValue(0) |
+                  t.treesCut.isBiggerThanValue(0),
+            ))
+            .get();
+    for (final p in rows) {
+      final has = await (select(
+        cutEntries,
+      )..where((t) => t.parcelId.equals(p.id))).get();
+      if (has.isNotEmpty) continue;
+      await into(cutEntries).insert(
+        CutEntriesCompanion.insert(
+          parcelId: p.id,
+          createdAt: p.createdAt,
+          trees: Value(p.treesCut),
+          volume: Value(p.woodCut),
+        ),
+      );
+    }
+  }
 
   /// Adds [column] unless the table has it already. A database that a
   /// failed upgrade left half done can then upgrade again.

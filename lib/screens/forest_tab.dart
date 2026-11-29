@@ -61,6 +61,51 @@ class ForestTabState extends ConsumerState<ForestTab> {
       ref.read(forestNotifierProvider).value ?? const ForestData();
   List<Parcel> get _parcels => _forest.parcels;
   Map<int, int> get _secnjaCounts => _forest.secnjaCounts;
+
+  /// The owner marked trees here and has not sent them to a logger yet.
+  bool _secnjaUnsent(Parcel parcel) =>
+      (_secnjaCounts[parcel.id] ?? 0) > 0 &&
+      !_forest.importedSecnjaParcels.contains(parcel.id) &&
+      secnjaShareState(parcel, '') == SecnjaShareState.notShared;
+
+  bool _sharingSecnja = false;
+
+  /// Puts Deli sekaču at the end of a parcel row with unsent trees, in place
+  /// of the chevron (or beside the allowance gauge).
+  Widget _withSecnjaShare(Parcel parcel, Widget trailing) {
+    if (!_secnjaUnsent(parcel)) return trailing;
+    final button = Builder(
+      builder: (tileContext) => IconButton.filledTonal(
+        onPressed: _sharingSecnja
+            ? null
+            : () => _shareSecnja(tileContext, parcel),
+        style: IconButton.styleFrom(
+          foregroundColor: Colors.deepOrange,
+          backgroundColor: Colors.deepOrange.withValues(alpha: 0.16),
+        ),
+        tooltip: context.l10n.secnjaShareAction,
+        icon: const Icon(Icons.ios_share),
+      ),
+    );
+    if (parcel.woodAllowance <= 0) return button;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [trailing, const SizedBox(width: 8), button],
+    );
+  }
+
+  /// Deli sekaču straight from the list, without opening the parcel.
+  Future<void> _shareSecnja(BuildContext tileContext, Parcel parcel) async {
+    if (_sharingSecnja) return;
+    setState(() => _sharingSecnja = true);
+    try {
+      await runSecnjaShare(tileContext, parcel);
+    } finally {
+      if (mounted) setState(() => _sharingSecnja = false);
+    }
+    await _loadData();
+  }
+
   String? _selectedOwnerFilter; // null means show all
 
   /// Get unique owners from all parcels
@@ -950,44 +995,47 @@ class ForestTabState extends ConsumerState<ForestTab> {
               ),
             ],
           ),
-          trailing: parcel.woodAllowance > 0
-              ? SizedBox(
-                  width: 50,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        '${Fmt.num(parcel.woodUsedPercent, 0)} %',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: parcel.woodUsedPercent >= 100
-                              ? Colors.red
-                              : parcel.woodUsedPercent >= 80
-                              ? Colors.orange
-                              : Colors.green,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(2),
-                        child: LinearProgressIndicator(
-                          value: parcel.woodUsedPercent / 100,
-                          minHeight: 4,
-                          backgroundColor: Colors.white12,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            parcel.woodUsedPercent >= 100
+          trailing: _withSecnjaShare(
+            parcel,
+            parcel.woodAllowance > 0
+                ? SizedBox(
+                    width: 50,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '${Fmt.num(parcel.woodUsedPercent, 0)} %',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: parcel.woodUsedPercent >= 100
                                 ? Colors.red
                                 : parcel.woodUsedPercent >= 80
                                 ? Colors.orange
                                 : Colors.green,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                )
-              : const Icon(Icons.chevron_right),
+                        const SizedBox(height: 4),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(2),
+                          child: LinearProgressIndicator(
+                            value: parcel.woodUsedPercent / 100,
+                            minHeight: 4,
+                            backgroundColor: Colors.white12,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              parcel.woodUsedPercent >= 100
+                                  ? Colors.red
+                                  : parcel.woodUsedPercent >= 80
+                                  ? Colors.orange
+                                  : Colors.green,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : const Icon(Icons.chevron_right),
+          ),
         ),
       ),
     );

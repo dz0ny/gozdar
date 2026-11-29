@@ -15,8 +15,6 @@ void main() {
         locale: const Locale('sl'),
         home: Scaffold(
           body: MapLongPressMenu(
-            onAddLocation: () {},
-            onAddLog: () {},
             onAddSecnja: () {},
             onImportParcel: () {},
             onNavigate: () => calls.add('navigate'),
@@ -49,8 +47,6 @@ void main() {
         home: Scaffold(
           body: SingleChildScrollView(
             child: MapLongPressMenu(
-              onAddLocation: () {},
-              onAddLog: () {},
               onAddSecnja: () {},
               onImportParcel: () {},
               onViewParcel: () => calls.add('view'),
@@ -62,7 +58,7 @@ void main() {
               mejnikiAvailable: false,
               showMejniki: false,
               onToggleMejniki: (_) {},
-              onClose: () {},
+              onClose: () => calls.add('close'),
             ),
           ),
         ),
@@ -77,11 +73,38 @@ void main() {
     final calls = await pumpParcelMenu(tester, count: 4);
     expect(find.text('🪓 4 za posek'), findsOneWidget);
     await tester.tap(find.text('🪓 4 za posek'));
-    expect(calls, ['view']);
+    expect(calls, ['close', 'view']);
   });
 
   testWidgets('parcel without marks shows no count', (tester) async {
     await pumpParcelMenu(tester, count: 0);
     expect(find.textContaining('za posek'), findsNothing);
+  });
+
+  testWidgets('Sečnja is a top-level action', (tester) async {
+    final calls = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('sl'),
+        home: Scaffold(
+          body: MapLongPressMenu(
+            onAddSecnja: () => calls.add('secnja'),
+            onImportParcel: () {},
+            onNavigate: () {},
+            onMeasureDistance: () {},
+            onMeasureArea: () {},
+            mejnikiAvailable: false,
+            showMejniki: false,
+            onToggleMejniki: (_) {},
+            onClose: () => calls.add('close'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Sečnja'));
+    await tester.pump();
+    expect(calls, ['close', 'secnja']);
   });
 }

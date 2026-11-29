@@ -169,8 +169,6 @@ extension _LayersMenu on MapTabState {
       mapPosition: position,
       existingParcel: parcelAtPosition,
       parcelSecnjaCount: secnjaCount,
-      onAddLocation: () => _showAddLocationDialog(position),
-      onAddLog: () => _showAddLogDialog(position),
       onAddSecnja: () => _startSecnjaMarking(position),
       onImportParcel: () => _importParcelAt(position),
       onViewParcel: parcelAtPosition != null

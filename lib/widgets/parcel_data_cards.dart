@@ -269,6 +269,13 @@ class ParcelSecnjaCard extends StatefulWidget {
   /// when it is gone. Null turns swiping off.
   final Future<bool> Function(MapLocation mark)? onDelete;
 
+  /// Adds the marked trees to Posekano and clears the list. Null hides it.
+  final VoidCallback? onMoveToCut;
+
+  /// Opens the map to mark trees on this parcel. When set, the card shows
+  /// even without marks, so the owner finds the feature before using it.
+  final VoidCallback? onMark;
+
   const ParcelSecnjaCard({
     super.key,
     required this.secnja,
@@ -281,6 +288,8 @@ class ParcelSecnjaCard extends StatefulWidget {
     this.busy = false,
     this.onDelete,
     this.onStartNavigation,
+    this.onMark,
+    this.onMoveToCut,
   });
 
   @override
@@ -332,7 +341,10 @@ class _ParcelSecnjaCardState extends State<ParcelSecnjaCard> {
         .toList();
     final shared = shareState != SecnjaShareState.notShared;
     // A shared parcel keeps its card without marks, so the link can be revoked.
-    if (secnja.isEmpty && !shared) return const SizedBox.shrink();
+    if (secnja.isEmpty && !shared) {
+      final mark = widget.onMark;
+      return mark == null ? const SizedBox.shrink() : _emptyCard(context, mark);
+    }
 
     final divider = Divider(
       height: 1,
@@ -413,6 +425,48 @@ class _ParcelSecnjaCardState extends State<ParcelSecnjaCard> {
     );
   }
 
+  /// No marks yet: says what sečnja is for and starts marking.
+  Widget _emptyCard(BuildContext context, VoidCallback onMark) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.carpenter, color: Colors.deepOrange),
+                const SizedBox(width: 8),
+                Text(
+                  context.l10n.parcelSecnjaTitle(0),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              context.l10n.secnjaEmptyHint,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: onMark,
+              style: FilledButton.styleFrom(backgroundColor: Colors.deepOrange),
+              icon: const Icon(Icons.add_location_alt),
+              label: Text(context.l10n.secnjaStartMarking),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _shareFooter(BuildContext context, List<MapLocation> secnja) {
     final l10n = context.l10n;
     final shared = shareState != SecnjaShareState.notShared;
@@ -440,6 +494,24 @@ class _ParcelSecnjaCardState extends State<ParcelSecnjaCard> {
               style: FilledButton.styleFrom(backgroundColor: Colors.deepOrange),
               icon: const Icon(Icons.ios_share),
               label: Text(label),
+            ),
+          if (widget.onMoveToCut != null && secnja.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutlinedButton.icon(
+                onPressed: widget.busy ? null : widget.onMoveToCut,
+                icon: const Icon(Icons.done_all),
+                label: Text(l10n.secnjaMoveToCutCount(secnja.length)),
+              ),
+            ),
+          if (widget.onMark != null && secnja.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutlinedButton.icon(
+                onPressed: widget.busy ? null : widget.onMark,
+                icon: const Icon(Icons.add_location_alt),
+                label: Text(l10n.secnjaMarkMore),
+              ),
             ),
           if (shared)
             Row(

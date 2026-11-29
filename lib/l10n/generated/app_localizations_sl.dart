@@ -1160,9 +1160,6 @@ class AppLocalizationsSl extends AppLocalizations {
   String get mapwMenuPoint => 'Točka';
 
   @override
-  String get mapwMenuLogs => 'Hlodovina';
-
-  @override
   String get mapwMenuFelling => 'Sečnja';
 
   @override
@@ -2255,11 +2252,85 @@ class AppLocalizationsSl extends AppLocalizations {
   String get secnjaFinish => 'Končaj';
 
   @override
+  String get secnjaEmptyHint =>
+      'Greš z revirnim gozdarjem odkazovat? Pri vsakem odkazanem drevesu tapni Označi, nato seznam s točkami GPS deli sekaču.';
+
+  @override
+  String get secnjaStartMarking => 'Označi drevesa';
+
+  @override
+  String get secnjaMarkMore => 'Označi še drevesa';
+
+  @override
+  String secnjaFinishHint(String parcel) {
+    return 'Parcela $parcel. Pošlji seznam sekaču zdaj, dokler si še v gozdu.';
+  }
+
+  @override
+  String get secnjaOpenParcel => 'Odpri parcelo';
+
+  @override
+  String get secnjaShareShort => 'Deli sekaču';
+
+  @override
+  String get secnjaListEmpty => 'Na tej parceli še ni označenih dreves.';
+
+  @override
+  String get speciesAddTooltip => 'Dodaj drevesno vrsto';
+
+  @override
+  String get secnjaMoveToCut => 'V posekano';
+
+  @override
+  String secnjaMoveToCutCount(int count) {
+    return 'V posekano ($count)';
+  }
+
+  @override
+  String get secnjaMoveToCutTitle => 'Drevesa so posekana?';
+
+  @override
+  String secnjaMoveToCutBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count dreves se prišteje k posekanim, oznake se izbrišejo s seznama.',
+      few:
+          '$count drevesa se prištejejo k posekanim, oznake se izbrišejo s seznama.',
+      two:
+          '$count drevesi se prištejeta k posekanim, oznaki se izbrišeta s seznama.',
+      one: '$count drevo se prišteje k posekanim, oznaka se izbriše s seznama.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cutEntryEditTitle => 'Uredi posek';
+
+  @override
+  String get cutEntryVolumeLabel => 'Posekano (m³)';
+
+  @override
+  String get cutEntryEmpty => 'Vnesite m³ ali število dreves';
+
+  @override
+  String get cutEntryFromSecnja => 'iz sečnje';
+
+  @override
+  String cutHistoryTitle(int count) {
+    return 'Zgodovina ($count)';
+  }
+
+  @override
+  String get secnjaLater => 'Kasneje';
+
+  @override
   String get secnjaHere => 'Tu stojim';
 
   @override
   String secnjaMarkingTitle(String parcel) {
-    return '🪓 Sečnja · $parcel';
+    return 'Sečnja · $parcel';
   }
 
   @override
@@ -3005,12 +3076,6 @@ class AppLocalizationsSl extends AppLocalizations {
       'Shrani lokacijo (mejnik, skladišče)';
 
   @override
-  String get introLongPressAddLogs => 'Dodaj hlodovino';
-
-  @override
-  String get introLongPressAddLogsDesc => 'Beleženje hloda z GPS koordinatami';
-
-  @override
   String get introLongPressMarkCut => 'Označi sečnjo';
 
   @override
@@ -3180,7 +3245,7 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get introSecnjaMarkDesc =>
-      'Dolgo pritisni karto → Dodaj → Sečnja. Nameri križec na drevo in tapni Označi. Vrsto izbereš enkrat.';
+      'Na karti tapni gumb Sečnja ali v parceli Označi drevesa. Nameri križec na drevo in tapni Označi. Vrsto izbereš enkrat.';
 
   @override
   String get introSecnjaShareTitle => 'Deli sekaču';

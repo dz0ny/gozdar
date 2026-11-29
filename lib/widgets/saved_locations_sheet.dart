@@ -29,6 +29,9 @@ class SavedLocationsSheet extends StatelessWidget {
   /// Opens a parcel from its group header. Null makes headers plain text.
   final void Function(Parcel parcel)? onOpenParcel;
 
+  /// Sends a parcel's marked trees to the logger from its group header.
+  final void Function(Parcel parcel)? onShareSecnja;
+
   const SavedLocationsSheet({
     super.key,
     required this.locations,
@@ -40,6 +43,7 @@ class SavedLocationsSheet extends StatelessWidget {
     this.onAddByCoordinates,
     this.onSwipeDelete,
     this.onOpenParcel,
+    this.onShareSecnja,
   });
 
   /// Show the saved locations sheet as a modal bottom sheet
@@ -54,6 +58,7 @@ class SavedLocationsSheet extends StatelessWidget {
     void Function()? onAddByCoordinates,
     Future<bool> Function(MapLocation location)? onSwipeDelete,
     void Function(Parcel parcel)? onOpenParcel,
+    void Function(Parcel parcel)? onShareSecnja,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -83,6 +88,7 @@ class SavedLocationsSheet extends StatelessWidget {
               onAddByCoordinates: onAddByCoordinates,
               onSwipeDelete: onSwipeDelete,
               onOpenParcel: onOpenParcel,
+              onShareSecnja: onShareSecnja,
             ),
           ),
         ),
@@ -103,6 +109,7 @@ class SavedLocationsSheet extends StatelessWidget {
       onAddByCoordinates: onAddByCoordinates,
       onSwipeDelete: onSwipeDelete,
       onOpenParcel: onOpenParcel,
+      onShareSecnja: onShareSecnja,
     );
   }
 }
@@ -123,6 +130,9 @@ class _SwipeableContent extends StatefulWidget {
   /// Opens a parcel from its group header. Null makes headers plain text.
   final void Function(Parcel parcel)? onOpenParcel;
 
+  /// Sends a parcel's marked trees to the logger from its group header.
+  final void Function(Parcel parcel)? onShareSecnja;
+
   const _SwipeableContent({
     required this.scrollController,
     required this.locations,
@@ -134,6 +144,7 @@ class _SwipeableContent extends StatefulWidget {
     this.onAddByCoordinates,
     this.onSwipeDelete,
     this.onOpenParcel,
+    this.onShareSecnja,
   });
 
   @override
@@ -142,6 +153,10 @@ class _SwipeableContent extends StatefulWidget {
 
 class _SwipeableContentState extends State<_SwipeableContent> {
   final _removed = <int>{};
+
+  /// Open groups by [_groupKey]. Groups start closed so the sheet reads as a
+  /// list of parcels; a tap on a header reveals its points.
+  final _open = <int>{};
 
   @override
   Widget build(BuildContext context) {
@@ -169,9 +184,17 @@ class _SwipeableContentState extends State<_SwipeableContent> {
             },
       onSwiped: (location) => setState(() => _removed.add(location.id)),
       onOpenParcel: widget.onOpenParcel,
+      onShareSecnja: widget.onShareSecnja,
+      open: _open,
+      onToggle: (key) => setState(() {
+        if (!_open.remove(key)) _open.add(key);
+      }),
     );
   }
 }
+
+/// Key of a group in the open set: the parcel id, or -1 outside every parcel.
+int _groupKey(Parcel? parcel) => parcel?.id ?? -1;
 
 /// Saved items on one parcel, or outside every parcel when [parcel] is null.
 class _ParcelGroup {
@@ -198,7 +221,14 @@ class _ContentWidget extends StatelessWidget {
 
   /// Opens a parcel from its group header. Null makes headers plain text.
   final void Function(Parcel parcel)? onOpenParcel;
+
+  /// Sends a parcel's marked trees to the logger from its group header.
+  final void Function(Parcel parcel)? onShareSecnja;
   final void Function(MapLocation location)? onSwiped;
+
+  /// Keys of the open groups.
+  final Set<int> open;
+  final void Function(int key) onToggle;
 
   const _ContentWidget({
     required this.scrollController,
@@ -211,7 +241,10 @@ class _ContentWidget extends StatelessWidget {
     this.onAddByCoordinates,
     this.onSwipeDelete,
     this.onOpenParcel,
+    this.onShareSecnja,
     this.onSwiped,
+    this.open = const {},
+    required this.onToggle,
   });
 
   /// Wraps a location row so a swipe to the left deletes it.
@@ -280,12 +313,14 @@ class _ContentWidget extends StatelessWidget {
     // Filter logs with location
     final geolocatedLogs = logs.where((log) => log.hasLocation).toList();
     final totalCount = locations.length + geolocatedLogs.length;
+    final groups = _groups(geolocatedLogs);
+    bool isOpen(_ParcelGroup g) => open.contains(_groupKey(g.parcel));
 
     return Column(
       children: [
         // Handle bar
         Container(
-          margin: const EdgeInsets.symmetric(vertical: 12),
+          margin: const EdgeInsets.symmetric(vertical: 8),
           width: 40,
           height: 4,
           decoration: BoxDecoration(
@@ -295,14 +330,15 @@ class _ContentWidget extends StatelessWidget {
         ),
         // Header
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+          padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
           child: Row(
             children: [
               Icon(Icons.place, color: Theme.of(context).colorScheme.primary),
               const SizedBox(width: 8),
               Text(
                 context.l10n.mapwSavedLocations,
-                style: Theme.of(context).textTheme.titleLarge,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
               const Spacer(),
               Text(
@@ -332,12 +368,25 @@ class _ContentWidget extends StatelessWidget {
               : ListView(
                   controller: scrollController,
                   children: [
-                    for (final group in _groups(geolocatedLogs)) ...[
+                    for (final group in groups) ...[
                       if (group.parcel case final parcel?)
                         _ParcelHeader(
                           parcel: parcel,
                           count: group.locations.length + group.logs.length,
-                          onTap: onOpenParcel == null
+                          secnjaCount: group.locations
+                              .where((l) => l.isSecnja)
+                              .length,
+                          expanded: isOpen(group),
+                          onToggle: () => onToggle(_groupKey(parcel)),
+                          onShare:
+                              onShareSecnja == null ||
+                                  !group.locations.any((l) => l.isSecnja)
+                              ? null
+                              : () {
+                                  Navigator.pop(context);
+                                  onShareSecnja!(parcel);
+                                },
+                          onOpen: onOpenParcel == null
                               ? null
                               : () {
                                   Navigator.pop(context);
@@ -350,19 +399,23 @@ class _ContentWidget extends StatelessWidget {
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                           title: context.l10n.secnjaOutsideParcel,
                           count: group.locations.length + group.logs.length,
+                          expanded: isOpen(group),
+                          onToggle: () => onToggle(_groupKey(null)),
                         ),
-                      for (final location in group.locations)
-                        _swipeable(
-                          location,
-                          _LocationListTile(
-                            location: location,
-                            onNavigate: onNavigate,
-                            onEdit: onEdit,
-                            onDelete: onDelete,
+                      if (isOpen(group)) ...[
+                        for (final location in group.locations)
+                          _swipeable(
+                            location,
+                            _LocationListTile(
+                              location: location,
+                              onNavigate: onNavigate,
+                              onEdit: onEdit,
+                              onDelete: onDelete,
+                            ),
                           ),
-                        ),
-                      for (final log in group.logs)
-                        _LogListTile(log: log, onNavigate: onNavigate),
+                        for (final log in group.logs)
+                          _LogListTile(log: log, onNavigate: onNavigate),
+                      ],
                     ],
                   ],
                 ),
@@ -394,14 +447,75 @@ class _ContentWidget extends StatelessWidget {
   }
 }
 
+/// Rows of an open group sit indented under its card.
+const _itemPadding = EdgeInsets.only(left: 32, right: 8);
+
+/// Rounded tile behind a group header, so closed groups read as a list.
+class _GroupCard extends StatelessWidget {
+  final VoidCallback? onTap;
+  final Widget child;
+
+  const _GroupCard({this.onTap, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+      child: Material(
+        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(onTap: onTap, child: child),
+      ),
+    );
+  }
+}
+
+/// Chevron that turns down when its group is open.
+class _ExpandIcon extends StatelessWidget {
+  final bool expanded;
+
+  const _ExpandIcon({required this.expanded});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedRotation(
+      turns: expanded ? 0.25 : 0,
+      duration: const Duration(milliseconds: 150),
+      child: Icon(
+        Icons.chevron_right,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
+}
+
 /// Group header of one parcel: its number or name, the k.o. and the owner,
-/// as in Moj gozd. Tapping it opens the parcel.
+/// as in Moj gozd. Tapping it opens or closes the group; the eye opens the
+/// parcel.
 class _ParcelHeader extends StatelessWidget {
   final Parcel parcel;
   final int count;
-  final VoidCallback? onTap;
 
-  const _ParcelHeader({required this.parcel, required this.count, this.onTap});
+  /// Trees marked for felling in this group, shown as a badge.
+  final int secnjaCount;
+  final bool expanded;
+
+  final VoidCallback? onToggle;
+  final VoidCallback? onOpen;
+
+  /// Deli sekaču for the trees marked here. Null hides it.
+  final VoidCallback? onShare;
+
+  const _ParcelHeader({
+    required this.parcel,
+    required this.count,
+    this.secnjaCount = 0,
+    required this.expanded,
+    this.onToggle,
+    this.onOpen,
+    this.onShare,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -412,12 +526,16 @@ class _ParcelHeader extends StatelessWidget {
       if (sifko != null) koLabel(sifko),
       if (owner != null && owner.isNotEmpty) owner,
     ].join(' · ');
-    return InkWell(
-      onTap: onTap,
+    return _GroupCard(
+      onTap: onToggle,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+        padding: const EdgeInsets.fromLTRB(8, 6, 0, 6),
         child: Row(
           children: [
+            if (onToggle != null) ...[
+              _ExpandIcon(expanded: expanded),
+              const SizedBox(width: 4),
+            ],
             Icon(Icons.forest, size: 20, color: theme.colorScheme.primary),
             const SizedBox(width: 8),
             Expanded(
@@ -437,13 +555,32 @@ class _ParcelHeader extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '($count)',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                      // Only trees here: the saw badge already counts them.
+                      if (count != secnjaCount) ...[
+                        const SizedBox(width: 4),
+                        Text(
+                          '($count)',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
+                      ],
+                      if (secnjaCount > 0) ...[
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.carpenter,
+                          size: 14,
+                          color: Colors.deepOrange,
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          '$secnjaCount',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: Colors.deepOrange,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                   if (details.isNotEmpty)
@@ -458,10 +595,19 @@ class _ParcelHeader extends StatelessWidget {
                 ],
               ),
             ),
-            if (onTap != null)
-              Icon(
-                Icons.chevron_right,
+            if (onShare != null)
+              IconButton(
+                icon: const Icon(Icons.ios_share),
+                tooltip: context.l10n.secnjaShareAction,
+                color: Colors.deepOrange,
+                onPressed: onShare,
+              ),
+            if (onOpen != null)
+              IconButton(
+                icon: const Icon(Icons.visibility),
+                tooltip: context.l10n.mapwMenuParcel,
                 color: theme.colorScheme.onSurfaceVariant,
+                onPressed: onOpen,
               ),
           ],
         ),
@@ -475,35 +621,47 @@ class _SectionHeader extends StatelessWidget {
   final Color color;
   final String title;
   final int count;
+  final bool expanded;
+
+  final VoidCallback? onToggle;
 
   const _SectionHeader({
     required this.icon,
     required this.color,
     required this.title,
     required this.count,
+    required this.expanded,
+    this.onToggle,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Row(
-        children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 8),
-          Text(
-            title,
-            style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(color: color, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(width: 4),
-          Text(
-            '($count)',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+    return _GroupCard(
+      onTap: onToggle,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 14, 12, 14),
+        child: Row(
+          children: [
+            if (onToggle != null) ...[
+              _ExpandIcon(expanded: expanded),
+              const SizedBox(width: 4),
+            ],
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 8),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(color: color, fontWeight: FontWeight.bold),
             ),
-          ),
-        ],
+            const SizedBox(width: 4),
+            Text(
+              '($count)',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -534,9 +692,13 @@ class _LocationListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final (icon, color) = _getIconAndColor();
     return ListTile(
+      dense: true,
+      visualDensity: VisualDensity.compact,
+      contentPadding: _itemPadding,
       leading: CircleAvatar(
+        radius: 16,
         backgroundColor: color.withValues(alpha: 0.2),
-        child: Icon(icon, color: color),
+        child: Icon(icon, color: color, size: 18),
       ),
       title: Text(location.name),
       trailing: PopupMenuButton<String>(
@@ -610,9 +772,13 @@ class _LogListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
+      dense: true,
+      visualDensity: VisualDensity.compact,
+      contentPadding: _itemPadding,
       leading: CircleAvatar(
+        radius: 16,
         backgroundColor: const Color(0xFFD4A574).withValues(alpha: 0.18),
-        child: const Icon(Icons.forest, color: Color(0xFFD4A574)),
+        child: const Icon(Icons.forest, color: Color(0xFFD4A574), size: 18),
       ),
       title: Text(Fmt.m3(log.volume)),
       subtitle: Column(

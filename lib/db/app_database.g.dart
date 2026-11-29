@@ -5017,6 +5017,397 @@ class LookupCacheCompanion extends UpdateCompanion<DbLookupCacheEntry> {
   }
 }
 
+class $CutEntriesTable extends CutEntries
+    with TableInfo<$CutEntriesTable, DbCutEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CutEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _parcelIdMeta = const VerificationMeta(
+    'parcelId',
+  );
+  @override
+  late final GeneratedColumn<int> parcelId = GeneratedColumn<int>(
+    'parcel_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES parcels (id)',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _treesMeta = const VerificationMeta('trees');
+  @override
+  late final GeneratedColumn<int> trees = GeneratedColumn<int>(
+    'trees',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _volumeMeta = const VerificationMeta('volume');
+  @override
+  late final GeneratedColumn<double> volume = GeneratedColumn<double>(
+    'volume',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    parcelId,
+    createdAt,
+    trees,
+    volume,
+    note,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cut_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DbCutEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('parcel_id')) {
+      context.handle(
+        _parcelIdMeta,
+        parcelId.isAcceptableOrUnknown(data['parcel_id']!, _parcelIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_parcelIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('trees')) {
+      context.handle(
+        _treesMeta,
+        trees.isAcceptableOrUnknown(data['trees']!, _treesMeta),
+      );
+    }
+    if (data.containsKey('volume')) {
+      context.handle(
+        _volumeMeta,
+        volume.isAcceptableOrUnknown(data['volume']!, _volumeMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DbCutEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DbCutEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      parcelId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}parcel_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      trees: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}trees'],
+      )!,
+      volume: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}volume'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+    );
+  }
+
+  @override
+  $CutEntriesTable createAlias(String alias) {
+    return $CutEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class DbCutEntry extends DataClass implements Insertable<DbCutEntry> {
+  final int id;
+  final int parcelId;
+  final DateTime createdAt;
+  final int trees;
+  final double volume;
+  final String? note;
+  const DbCutEntry({
+    required this.id,
+    required this.parcelId,
+    required this.createdAt,
+    required this.trees,
+    required this.volume,
+    this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['parcel_id'] = Variable<int>(parcelId);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['trees'] = Variable<int>(trees);
+    map['volume'] = Variable<double>(volume);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    return map;
+  }
+
+  CutEntriesCompanion toCompanion(bool nullToAbsent) {
+    return CutEntriesCompanion(
+      id: Value(id),
+      parcelId: Value(parcelId),
+      createdAt: Value(createdAt),
+      trees: Value(trees),
+      volume: Value(volume),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+    );
+  }
+
+  factory DbCutEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DbCutEntry(
+      id: serializer.fromJson<int>(json['id']),
+      parcelId: serializer.fromJson<int>(json['parcelId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      trees: serializer.fromJson<int>(json['trees']),
+      volume: serializer.fromJson<double>(json['volume']),
+      note: serializer.fromJson<String?>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'parcelId': serializer.toJson<int>(parcelId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'trees': serializer.toJson<int>(trees),
+      'volume': serializer.toJson<double>(volume),
+      'note': serializer.toJson<String?>(note),
+    };
+  }
+
+  DbCutEntry copyWith({
+    int? id,
+    int? parcelId,
+    DateTime? createdAt,
+    int? trees,
+    double? volume,
+    Value<String?> note = const Value.absent(),
+  }) => DbCutEntry(
+    id: id ?? this.id,
+    parcelId: parcelId ?? this.parcelId,
+    createdAt: createdAt ?? this.createdAt,
+    trees: trees ?? this.trees,
+    volume: volume ?? this.volume,
+    note: note.present ? note.value : this.note,
+  );
+  DbCutEntry copyWithCompanion(CutEntriesCompanion data) {
+    return DbCutEntry(
+      id: data.id.present ? data.id.value : this.id,
+      parcelId: data.parcelId.present ? data.parcelId.value : this.parcelId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      trees: data.trees.present ? data.trees.value : this.trees,
+      volume: data.volume.present ? data.volume.value : this.volume,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DbCutEntry(')
+          ..write('id: $id, ')
+          ..write('parcelId: $parcelId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('trees: $trees, ')
+          ..write('volume: $volume, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, parcelId, createdAt, trees, volume, note);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DbCutEntry &&
+          other.id == this.id &&
+          other.parcelId == this.parcelId &&
+          other.createdAt == this.createdAt &&
+          other.trees == this.trees &&
+          other.volume == this.volume &&
+          other.note == this.note);
+}
+
+class CutEntriesCompanion extends UpdateCompanion<DbCutEntry> {
+  final Value<int> id;
+  final Value<int> parcelId;
+  final Value<DateTime> createdAt;
+  final Value<int> trees;
+  final Value<double> volume;
+  final Value<String?> note;
+  const CutEntriesCompanion({
+    this.id = const Value.absent(),
+    this.parcelId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.trees = const Value.absent(),
+    this.volume = const Value.absent(),
+    this.note = const Value.absent(),
+  });
+  CutEntriesCompanion.insert({
+    this.id = const Value.absent(),
+    required int parcelId,
+    required DateTime createdAt,
+    this.trees = const Value.absent(),
+    this.volume = const Value.absent(),
+    this.note = const Value.absent(),
+  }) : parcelId = Value(parcelId),
+       createdAt = Value(createdAt);
+  static Insertable<DbCutEntry> custom({
+    Expression<int>? id,
+    Expression<int>? parcelId,
+    Expression<DateTime>? createdAt,
+    Expression<int>? trees,
+    Expression<double>? volume,
+    Expression<String>? note,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (parcelId != null) 'parcel_id': parcelId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (trees != null) 'trees': trees,
+      if (volume != null) 'volume': volume,
+      if (note != null) 'note': note,
+    });
+  }
+
+  CutEntriesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? parcelId,
+    Value<DateTime>? createdAt,
+    Value<int>? trees,
+    Value<double>? volume,
+    Value<String?>? note,
+  }) {
+    return CutEntriesCompanion(
+      id: id ?? this.id,
+      parcelId: parcelId ?? this.parcelId,
+      createdAt: createdAt ?? this.createdAt,
+      trees: trees ?? this.trees,
+      volume: volume ?? this.volume,
+      note: note ?? this.note,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (parcelId.present) {
+      map['parcel_id'] = Variable<int>(parcelId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (trees.present) {
+      map['trees'] = Variable<int>(trees.value);
+    }
+    if (volume.present) {
+      map['volume'] = Variable<double>(volume.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CutEntriesCompanion(')
+          ..write('id: $id, ')
+          ..write('parcelId: $parcelId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('trees: $trees, ')
+          ..write('volume: $volume, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -5033,6 +5424,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $OfflineTileEntriesTable offlineTileEntries =
       $OfflineTileEntriesTable(this);
   late final $LookupCacheTable lookupCache = $LookupCacheTable(this);
+  late final $CutEntriesTable cutEntries = $CutEntriesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5047,6 +5439,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     offlineTileStyles,
     offlineTileEntries,
     lookupCache,
+    cutEntries,
   ];
 }
 
@@ -5124,6 +5517,24 @@ final class $$ParcelsTableReferences
     ).filter((f) => f.parcelId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_mapLocationsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$CutEntriesTable, List<DbCutEntry>>
+  _cutEntriesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.cutEntries,
+    aliasName: 'parcels__id__cut_entries__parcel_id',
+  );
+
+  $$CutEntriesTableProcessedTableManager get cutEntriesRefs {
+    final manager = $$CutEntriesTableTableManager(
+      $_db,
+      $_db.cutEntries,
+    ).filter((f) => f.parcelId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_cutEntriesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -5265,6 +5676,31 @@ class $$ParcelsTableFilterComposer
           }) => $$MapLocationsTableFilterComposer(
             $db: $db,
             $table: $db.mapLocations,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> cutEntriesRefs(
+    Expression<bool> Function($$CutEntriesTableFilterComposer f) f,
+  ) {
+    final $$CutEntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cutEntries,
+      getReferencedColumn: (t) => t.parcelId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CutEntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.cutEntries,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5493,6 +5929,31 @@ class $$ParcelsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> cutEntriesRefs<T extends Object>(
+    Expression<T> Function($$CutEntriesTableAnnotationComposer a) f,
+  ) {
+    final $$CutEntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cutEntries,
+      getReferencedColumn: (t) => t.parcelId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CutEntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cutEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ParcelsTableTableManager
@@ -5508,7 +5969,11 @@ class $$ParcelsTableTableManager
           $$ParcelsTableUpdateCompanionBuilder,
           (DbParcel, $$ParcelsTableReferences),
           DbParcel,
-          PrefetchHooks Function({bool logEntriesRefs, bool mapLocationsRefs})
+          PrefetchHooks Function({
+            bool logEntriesRefs,
+            bool mapLocationsRefs,
+            bool cutEntriesRefs,
+          })
         > {
   $$ParcelsTableTableManager(_$AppDatabase db, $ParcelsTable table)
     : super(
@@ -5606,12 +6071,17 @@ class $$ParcelsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({logEntriesRefs = false, mapLocationsRefs = false}) {
+              ({
+                logEntriesRefs = false,
+                mapLocationsRefs = false,
+                cutEntriesRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (logEntriesRefs) db.logEntries,
                     if (mapLocationsRefs) db.mapLocations,
+                    if (cutEntriesRefs) db.cutEntries,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -5656,6 +6126,26 @@ class $$ParcelsTableTableManager
                           referencedColumn: 'parcel_id',
                           typedResults: items,
                         ),
+                      if (cutEntriesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          DbParcel,
+                          $ParcelsTable,
+                          DbCutEntry,
+                          $CutEntriesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ParcelsTableReferences
+                              ._cutEntriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ParcelsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).cutEntriesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'parcel_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -5676,7 +6166,11 @@ typedef $$ParcelsTableProcessedTableManager =
       $$ParcelsTableUpdateCompanionBuilder,
       (DbParcel, $$ParcelsTableReferences),
       DbParcel,
-      PrefetchHooks Function({bool logEntriesRefs, bool mapLocationsRefs})
+      PrefetchHooks Function({
+        bool logEntriesRefs,
+        bool mapLocationsRefs,
+        bool cutEntriesRefs,
+      })
     >;
 typedef $$LogBatchesTableCreateCompanionBuilder = LogBatchesCompanion Function({
   Value<int> id,
@@ -8420,6 +8914,332 @@ typedef $$LookupCacheTableProcessedTableManager =
       DbLookupCacheEntry,
       PrefetchHooks Function()
     >;
+typedef $$CutEntriesTableCreateCompanionBuilder = CutEntriesCompanion Function({
+  Value<int> id,
+  required int parcelId,
+  required DateTime createdAt,
+  Value<int> trees,
+  Value<double> volume,
+  Value<String?> note,
+});
+typedef $$CutEntriesTableUpdateCompanionBuilder = CutEntriesCompanion Function({
+  Value<int> id,
+  Value<int> parcelId,
+  Value<DateTime> createdAt,
+  Value<int> trees,
+  Value<double> volume,
+  Value<String?> note,
+});
+
+final class $$CutEntriesTableReferences
+    extends BaseReferences<_$AppDatabase, $CutEntriesTable, DbCutEntry> {
+  $$CutEntriesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ParcelsTable _parcelIdTable(_$AppDatabase db) =>
+      db.parcels.createAlias('cut_entries__parcel_id__parcels__id');
+
+  $$ParcelsTableProcessedTableManager get parcelId {
+    final $_column = $_itemColumn<int>('parcel_id')!;
+
+    final manager = $$ParcelsTableTableManager(
+      $_db,
+      $_db.parcels,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_parcelIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$CutEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $CutEntriesTable> {
+  $$CutEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get trees => $composableBuilder(
+    column: $table.trees,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get volume => $composableBuilder(
+    column: $table.volume,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ParcelsTableFilterComposer get parcelId {
+    final $$ParcelsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.parcelId,
+      referencedTable: $db.parcels,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ParcelsTableFilterComposer(
+            $db: $db,
+            $table: $db.parcels,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CutEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CutEntriesTable> {
+  $$CutEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get trees => $composableBuilder(
+    column: $table.trees,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get volume => $composableBuilder(
+    column: $table.volume,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ParcelsTableOrderingComposer get parcelId {
+    final $$ParcelsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.parcelId,
+      referencedTable: $db.parcels,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ParcelsTableOrderingComposer(
+            $db: $db,
+            $table: $db.parcels,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CutEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CutEntriesTable> {
+  $$CutEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get trees =>
+      $composableBuilder(column: $table.trees, builder: (column) => column);
+
+  GeneratedColumn<double> get volume =>
+      $composableBuilder(column: $table.volume, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  $$ParcelsTableAnnotationComposer get parcelId {
+    final $$ParcelsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.parcelId,
+      referencedTable: $db.parcels,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ParcelsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.parcels,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CutEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CutEntriesTable,
+          DbCutEntry,
+          $$CutEntriesTableFilterComposer,
+          $$CutEntriesTableOrderingComposer,
+          $$CutEntriesTableAnnotationComposer,
+          $$CutEntriesTableCreateCompanionBuilder,
+          $$CutEntriesTableUpdateCompanionBuilder,
+          (DbCutEntry, $$CutEntriesTableReferences),
+          DbCutEntry,
+          PrefetchHooks Function({bool parcelId})
+        > {
+  $$CutEntriesTableTableManager(_$AppDatabase db, $CutEntriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CutEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CutEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CutEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> parcelId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> trees = const Value.absent(),
+                Value<double> volume = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+              }) => CutEntriesCompanion(
+                id: id,
+                parcelId: parcelId,
+                createdAt: createdAt,
+                trees: trees,
+                volume: volume,
+                note: note,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int parcelId,
+                required DateTime createdAt,
+                Value<int> trees = const Value.absent(),
+                Value<double> volume = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+              }) => CutEntriesCompanion.insert(
+                id: id,
+                parcelId: parcelId,
+                createdAt: createdAt,
+                trees: trees,
+                volume: volume,
+                note: note,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CutEntriesTable, DbCutEntry>(table),
+                  $$CutEntriesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({parcelId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (parcelId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.parcelId,
+                        referencedTable: $$CutEntriesTableReferences
+                            ._parcelIdTable(db),
+                        referencedColumn: $$CutEntriesTableReferences
+                            ._parcelIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$CutEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CutEntriesTable,
+      DbCutEntry,
+      $$CutEntriesTableFilterComposer,
+      $$CutEntriesTableOrderingComposer,
+      $$CutEntriesTableAnnotationComposer,
+      $$CutEntriesTableCreateCompanionBuilder,
+      $$CutEntriesTableUpdateCompanionBuilder,
+      (DbCutEntry, $$CutEntriesTableReferences),
+      DbCutEntry,
+      PrefetchHooks Function({bool parcelId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -8442,4 +9262,6 @@ class $AppDatabaseManager {
       $$OfflineTileEntriesTableTableManager(_db, _db.offlineTileEntries);
   $$LookupCacheTableTableManager get lookupCache =>
       $$LookupCacheTableTableManager(_db, _db.lookupCache);
+  $$CutEntriesTableTableManager get cutEntries =>
+      $$CutEntriesTableTableManager(_db, _db.cutEntries);
 }

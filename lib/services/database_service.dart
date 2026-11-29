@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../db/app_database.dart';
+import '../models/cut_entry.dart';
 import '../models/log_batch.dart';
 import '../models/log_entry.dart';
 import '../models/map_location.dart';
@@ -422,6 +423,20 @@ class DatabaseService {
     };
   }
 
+  /// Parcels holding sečnja marks that came from someone else's link.
+  Future<Set<int>> getImportedSecnjaParcelIds() async {
+    final rows =
+        await (db.selectOnly(db.mapLocations, distinct: true)
+              ..addColumns([db.mapLocations.parcelId])
+              ..where(
+                db.mapLocations.parcelId.isNotNull() &
+                    db.mapLocations.sourceShareId.isNotNull() &
+                    db.mapLocations.typeIndex.equals(LocationType.secnja.index),
+              ))
+            .get();
+    return {for (final r in rows) r.read(db.mapLocations.parcelId)!};
+  }
+
   Future<int> countSecnjaWithoutParcel() async {
     final count = db.mapLocations.id.count();
     final row =
@@ -525,14 +540,144 @@ class DatabaseService {
   /// Saves [parcel] and links the sečnja marks without a parcel under it.
   Future<int> insertParcel(Parcel parcel) async {
     final id = await db.into(db.parcels).insert(_parcelToCompanion(parcel));
+    // A parcel that arrives with totals (KML import) gets them as history.
+    await db.backfillCutEntries();
     await db.backfillSecnjaParcels();
     return id;
   }
 
+  // -------------------------------------------------------------------------
+  // Posekano history
+  // -------------------------------------------------------------------------
+
+  CutEntry _cutFromDb(DbCutEntry r) => CutEntry(
+    id: r.id,
+    parcelId: r.parcelId,
+    createdAt: r.createdAt,
+    trees: r.trees,
+    volume: r.volume,
+    note: r.note,
+  );
+
+  /// Entries of [parcelId], newest first.
+  Future<List<CutEntry>> getCutEntries(int parcelId) async {
+    final rows =
+        await (db.select(db.cutEntries)
+              ..where((t) => t.parcelId.equals(parcelId))
+              ..orderBy([
+                (t) => OrderingTerm.desc(t.createdAt),
+                (t) => OrderingTerm.desc(t.id),
+              ]))
+            .get();
+    return rows.map(_cutFromDb).toList();
+  }
+
+  /// Sets the parcel's Posekano totals to the sum of its entries.
+  Future<void> _recomputeCut(int parcelId) async {
+    final trees = db.cutEntries.trees.sum();
+    final volume = db.cutEntries.volume.sum();
+    final row =
+        await (db.selectOnly(db.cutEntries)
+              ..addColumns([trees, volume])
+              ..where(db.cutEntries.parcelId.equals(parcelId)))
+            .getSingle();
+    await (db.update(db.parcels)..where((t) => t.id.equals(parcelId))).write(
+      ParcelsCompanion(
+        treesCut: Value(row.read(trees) ?? 0),
+        woodCut: Value(row.read(volume) ?? 0),
+      ),
+    );
+  }
+
+  Future<void> addCutEntry(CutEntry e) => db.transaction(() async {
+    await db
+        .into(db.cutEntries)
+        .insert(
+          CutEntriesCompanion.insert(
+            parcelId: e.parcelId,
+            createdAt: e.createdAt,
+            trees: Value(e.trees),
+            volume: Value(e.volume),
+            note: Value(e.note),
+          ),
+        );
+    await _recomputeCut(e.parcelId);
+  });
+
+  Future<void> updateCutEntry(CutEntry e) => db.transaction(() async {
+    await (db.update(db.cutEntries)..where((t) => t.id.equals(e.id))).write(
+      CutEntriesCompanion(
+        createdAt: Value(e.createdAt),
+        trees: Value(e.trees),
+        volume: Value(e.volume),
+        note: Value(e.note),
+      ),
+    );
+    await _recomputeCut(e.parcelId);
+  });
+
+  Future<void> deleteCutEntry(CutEntry e) => db.transaction(() async {
+    await (db.delete(db.cutEntries)..where((t) => t.id.equals(e.id))).go();
+    await _recomputeCut(e.parcelId);
+  });
+
+  /// Zeroes the m³ ([wood]) or the trees of every entry of [parcelId] and
+  /// drops entries left empty: the old reset buttons, kept as history.
+  Future<void> resetCut(int parcelId, {required bool wood}) =>
+      db.transaction(() async {
+        await (db.update(
+          db.cutEntries,
+        )..where((t) => t.parcelId.equals(parcelId))).write(
+          wood
+              ? const CutEntriesCompanion(volume: Value(0))
+              : const CutEntriesCompanion(trees: Value(0)),
+        );
+        await (db.delete(db.cutEntries)..where(
+              (t) =>
+                  t.parcelId.equals(parcelId) &
+                  t.trees.equals(0) &
+                  t.volume.equals(0),
+            ))
+            .go();
+        await _recomputeCut(parcelId);
+      });
+
+  /// The marked trees of [parcelId] are felled: deletes its sečnja marks and
+  /// records them as one entry, all or nothing. Returns how many moved.
+  Future<int> moveSecnjaToCut(int parcelId, {String? note}) =>
+      db.transaction(() async {
+        final moved =
+            await (db.delete(db.mapLocations)..where(
+                  (t) =>
+                      t.parcelId.equals(parcelId) &
+                      t.typeIndex.equals(LocationType.secnja.index),
+                ))
+                .go();
+        if (moved == 0) return 0;
+        await db
+            .into(db.cutEntries)
+            .insert(
+              CutEntriesCompanion.insert(
+                parcelId: parcelId,
+                createdAt: DateTime.now(),
+                trees: Value(moved),
+                note: Value(note),
+              ),
+            );
+        await _recomputeCut(parcelId);
+        return moved;
+      });
+
   /// Saves [parcel]. A larger polygon can cover marks without a parcel, so
   /// these get linked too.
+  /// Saves [parcel]. Its Posekano totals are left alone: they follow the
+  /// history (addCutEntry and friends), so a stale copy cannot undo them.
   Future<void> updateParcel(Parcel parcel) async {
-    await db.update(db.parcels).replace(_parcelToCompanion(parcel));
+    await (db.update(db.parcels)..where((t) => t.id.equals(parcel.id))).write(
+      _parcelToCompanion(
+        parcel,
+      ).copyWith(woodCut: const Value.absent(), treesCut: const Value.absent()),
+    );
     await db.backfillSecnjaParcels();
   }
 
@@ -574,9 +719,10 @@ class DatabaseService {
     );
   }
 
-  Future<void> deleteParcel(int id) async {
+  Future<void> deleteParcel(int id) => db.transaction(() async {
+    await (db.delete(db.cutEntries)..where((t) => t.parcelId.equals(id))).go();
     await (db.delete(db.parcels)..where((t) => t.id.equals(id))).go();
-  }
+  });
 
   /// Deletes the parcel, its logs and the locations on it, all or nothing.
   Future<Map<String, int>> deleteParcelWithContents(int id) {
@@ -603,6 +749,9 @@ class DatabaseService {
               db.mapLocations,
             )..where((t) => t.id.isIn(locationIds))).go();
 
+      await (db.delete(
+        db.cutEntries,
+      )..where((t) => t.parcelId.equals(id))).go();
       await (db.delete(db.parcels)..where((t) => t.id.equals(id))).go();
       return {'logs': logsDeleted, 'locations': locationsDeleted};
     });
