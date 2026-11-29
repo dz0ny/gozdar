@@ -137,11 +137,19 @@ jobs:
           files: gozdar-${{ github.event.release.tag_name }}-linux-x64.tar.gz
 
   build-macos:
-    runs-on: macos-latest
+    # macos-latest tops out at Xcode 26; App Store Connect warns about builds
+    # made with an older SDK, so build on the Xcode 27 image.
+    runs-on: xcode-27
 
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      # That image defaults to 27.1; take the newest stable one it has.
+      - name: Select latest Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -172,11 +180,19 @@ jobs:
           files: dist/gozdar-*-macos.zip
 
   build-ios:
-    runs-on: macos-latest
+    # macos-latest tops out at Xcode 26; App Store Connect warns about builds
+    # made with an older SDK, so build on the Xcode 27 image.
+    runs-on: xcode-27
 
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      # That image defaults to 27.1; take the newest stable one it has.
+      - name: Select latest Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
