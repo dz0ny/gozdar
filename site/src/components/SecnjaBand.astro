@@ -1,19 +1,19 @@
 ---
 import { Picture } from "astro:assets";
-import { Axe, Crosshair, Send, MapPinned } from "lucide-react";
+import { Axe, Crosshair, Send, MapPinned, ArrowRight } from "lucide-react";
 import markingShot from "@/assets/screens/05-secnja-marking.webp";
 import sharedShot from "@/assets/screens/06-secnja-shared.webp";
 
 const steps = [
 	{
 		icon: Crosshair,
-		title: "Označite drevesa",
-		body: "Dolgo pritisnite karto → Dodaj → Sečnja. Namerite križec na drevo in tapnite Označi. Vrsto izberete enkrat, vsaka oznaka se poveže s parcelo.",
+		title: "Označite drevesa ob odkazilu",
+		body: "Ko z revirnim gozdarjem obhodite sestoj, na karti tapnite oranžni gumb Sečnja. Pri vsakem odkazanem drevesu tapnite Označi in točka GPS je shranjena.",
 	},
 	{
 		icon: Send,
 		title: "Deli sekaču",
-		body: "V parceli tapnite Deli sekaču in pošljite povezavo po SMS, Viberju ali e-pošti. Ko označite nova drevesa, povezavo posodobite.",
+		body: "Gumb Deli sekaču je že med označevanjem, ob koncu in na seznamu parcel. Povezavo pošljete po SMS, Viberju ali e-pošti, še preden zapustite gozd.",
 	},
 	{
 		icon: MapPinned,
@@ -29,14 +29,21 @@ const steps = [
     <div class="lg:col-span-7" data-reveal>
       <p class="inline-flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1 text-sm font-semibold text-primary">
         <Axe className="size-4" aria-hidden="true" />
-        Novo: deli sečnjo
+        Novo: Deli sekaču
       </p>
       <h2 id="secnja-naslov" class="mt-5 font-display text-4xl font-semibold leading-tight sm:text-5xl">
         Drevesa označite sami. Sekač jih najde brez vas.
       </h2>
       <p class="mt-5 max-w-xl text-lg text-muted-foreground">
-        Namesto opisovanja po telefonu ali skupnega obhoda sestoja pošljete eno kratko sporočilo s povezavo. Sekač vidi parcelo in vsako označeno drevo na svoji karti.
+        Odkazilo z revirnim gozdarjem je pravi trenutek, da drevesa zabeležite enkrat za vselej. Namesto opisovanja po telefonu ali še enega skupnega obhoda sekaču pošljete eno kratko sporočilo s povezavo. Vidi parcelo in vsako označeno drevo na svoji karti.
       </p>
+      <a
+        href="/blog/deli-secnjo-sekacu/"
+        class="mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground shadow-[0_10px_30px_-10px] shadow-primary/50 transition-[transform,background-color] hover:-translate-y-0.5 hover:bg-primary-hover active:scale-[0.98]"
+      >
+        Kako deluje Deli sekaču
+        <ArrowRight className="size-4" aria-hidden="true" />
+      </a>
 
       <ol class="mt-10 grid gap-6 sm:grid-cols-3">
         {steps.map(({ icon: Icon, title, body }, i) => (

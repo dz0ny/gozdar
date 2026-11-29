@@ -10,15 +10,17 @@ coverAlt: "Način označevanja: križec na drevesu, izbrana vrsta Jelka, 11 drev
 
 Namesto opisovanja po telefonu ali skupnega obhoda sestoja pošljete eno kratko sporočilo s povezavo. Sekač vidi parcelo in vsako označeno drevo na svoji karti.
 
+Najbolj se obnese ob odkazilu: ko z revirnim gozdarjem obhodite sestoj, vsako odkazano drevo zabeležite s telefonom in seznam pošljete sekaču, še preden zapustite gozd.
+
 ## 1. Označite drevesa
 
-Dolgo pritisnite karto → **Dodaj** → **Sečnja**. Odpre se način označevanja: namerite križec na drevo in tapnite **Označi**. Drevesno vrsto izberete enkrat, vsaka naslednja oznaka jo obdrži. Oznake se same povežejo s parcelo, na kateri stojijo, in se na karti prikažejo oranžno.
+Na karti tapnite oranžni gumb **Sečnja** levo spodaj; označevanje se začne tam, kjer stojite. V podrobnostih parcele lahko tapnete tudi **Označi drevesa**. Odpre se način označevanja: namerite križec na drevo in tapnite **Označi**. Drevesno vrsto izberete enkrat, vsaka naslednja oznaka jo obdrži. Oznake se same povežejo s parcelo, na kateri stojijo, in se na karti prikažejo oranžno.
 
-Če parcele še nimate shranjene, jo Gozdar uvozi iz katastra kar pod prvo oznako. Napačno oznako odstranite s potegom v levo.
+Če parcele še nimate shranjene, jo Gozdar uvozi iz katastra kar pod prvo oznako. Ploščo potegnite navzgor in vidite seznam že označenih dreves; napačno oznako tam izbrišete.
 
 ## 2. Deli sekaču
 
-V podrobnostih parcele tapnite **Deli sekaču**. Gozdar sestavi sporočilo s povezavo, ki ga pošljete po SMS, Viberju ali e-pošti. Ko kasneje označite nova drevesa, povezavo posodobite z enim dotikom; sekaču se spremembe prenesejo same.
+Gumb **Deli sekaču** je tam, kjer ga potrebujete: med označevanjem, v oknu, ki se odpre ob **Končaj**, na seznamu parcel v zavihku **Gozd**, v shranjenih lokacijah in v podrobnostih parcele. Gozdar sestavi sporočilo s povezavo, ki ga pošljete po SMS, Viberju ali e-pošti. Ko kasneje označite nova drevesa, povezavo posodobite z enim dotikom; sekaču se spremembe prenesejo same.
 
 Povezava se odpre tudi v brskalniku: pokaže parcelo, katastrsko občino in označena drevesa na karti, pa gumb za namestitev aplikacije.
 
