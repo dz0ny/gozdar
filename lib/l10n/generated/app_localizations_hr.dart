@@ -2003,10 +2003,10 @@ class AppLocalizationsHr extends AppLocalizations {
   String get parcelTreesCutLabel => 'Posječenih stabala';
 
   @override
-  String get parcelLogCutButton => 'Sječa m³';
+  String get parcelZgsReport => 'Mogući posjek prema planu ZGS';
 
   @override
-  String get parcelTreeButton => 'Stablo';
+  String get parcelLogCutButton => 'Dodaj sječu';
 
   @override
   String parcelSearchNotFound(String number) {
@@ -2347,6 +2347,12 @@ class AppLocalizationsHr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get pointPlaceName => 'Naziv točke';
+
+  @override
+  String get pointPlaceTitle => 'Nova točka';
 
   @override
   String pointDefaultName(int n) {

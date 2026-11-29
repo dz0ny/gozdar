@@ -2,16 +2,6 @@ part of '../map_tab.dart';
 
 /// Sečnja marking.
 extension _Secnja on MapTabState {
-  /// Starts marking where the user stands, or at the map centre without GPS.
-  Future<void> _startSecnjaAtGps() async {
-    final here = await _gpsPosition();
-    if (!mounted) return;
-    await _startSecnjaMarking(
-      here ?? _mapController.camera.center,
-      minZoom: MapTabState.secnjaZoom,
-    );
-  }
-
   /// Enters the sečnja marking mode with the crosshair on [position].
   /// [minZoom] zooms in that far when the map is further out.
   Future<void> _startSecnjaMarking(LatLng position, {double? minZoom}) async {

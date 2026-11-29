@@ -36,7 +36,8 @@ class PublicParcelSettings {
     final prefs = await SharedPreferences.getInstance();
     _on.clear();
     for (final c in PublicOwnerCategory.values) {
-      if (prefs.getBool(c._prefKey) ?? false) _on.add(c);
+      // On until the user turns a category off.
+      if (prefs.getBool(c._prefKey) ?? true) _on.add(c);
     }
   }
 

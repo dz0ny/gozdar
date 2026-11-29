@@ -2011,10 +2011,10 @@ class AppLocalizationsSl extends AppLocalizations {
   String get parcelTreesCutLabel => 'Posekanih dreves';
 
   @override
-  String get parcelLogCutButton => 'Posek m³';
+  String get parcelZgsReport => 'Možni posek po načrtu ZGS';
 
   @override
-  String get parcelTreeButton => 'Drevo';
+  String get parcelLogCutButton => 'Dodaj posek';
 
   @override
   String parcelSearchNotFound(String number) {
@@ -2363,6 +2363,12 @@ class AppLocalizationsSl extends AppLocalizations {
   }
 
   @override
+  String get pointPlaceName => 'Ime točke';
+
+  @override
+  String get pointPlaceTitle => 'Nova točka';
+
+  @override
   String pointDefaultName(int n) {
     return 'Točka $n';
   }
@@ -2396,11 +2402,11 @@ class AppLocalizationsSl extends AppLocalizations {
       'Lastnik je seznam umaknil ali je potekel. Drevesa ostanejo.';
 
   @override
-  String get secnjaRevoke => 'Prekliči';
+  String get secnjaRevoke => 'Ukini';
 
   @override
   String get secnjaRevokeConfirm =>
-      'Preklic povezave? Sekač je ne bo mogel več odpreti.';
+      'Ukinem povezavo? Sekač je ne bo mogel več odpreti.';
 
   @override
   String get secnjaShareFailed => 'Deljenje ni uspelo — preveri povezavo';

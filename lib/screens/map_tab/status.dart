@@ -173,9 +173,8 @@ extension _Status on MapTabState {
       onSwipeDelete: (location) => mapProvider.deleteLocation(location.id),
       onOpenParcel: _navigateToParcelDetail,
       onShareSecnja: (parcel) => unawaited(runSecnjaShare(context, parcel)),
-      // Adds a point at the map centre; the dialog lets the user edit it.
-      onAddByCoordinates: () =>
-          unawaited(_showAddLocationDialog(_mapController.camera.center)),
+      // Aim the crosshair and add points from a docked panel, like sečnja.
+      onAddByCoordinates: _startPointPlacing,
     );
   }
 }

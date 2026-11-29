@@ -963,7 +963,8 @@ class ForestTabState extends ConsumerState<ForestTab> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: theme.colorScheme.onSurface),
                 ),
-              Row(
+              // Wraps: area, marks and the cut don't fit one line on phones.
+              Wrap(
                 children: [
                   Text(parcel.areaFormatted),
                   if ((_secnjaCounts[parcel.id] ?? 0) > 0) ...[

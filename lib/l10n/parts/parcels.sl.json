@@ -350,8 +350,8 @@
   "parcelCutLabel": "Posekano",
   "parcelWoodUsed": "{percent}% izkoriščeno",
   "parcelTreesCutLabel": "Posekanih dreves",
-  "parcelLogCutButton": "Posek m³",
-  "parcelTreeButton": "Drevo",
+  "parcelZgsReport": "Možni posek po načrtu ZGS",
+  "parcelLogCutButton": "Dodaj posek",
   "@parcelPointsCount": {
     "placeholders": {
       "count": {
@@ -616,6 +616,8 @@
       }
     }
   },
+  "pointPlaceName": "Ime točke",
+  "pointPlaceTitle": "Nova točka",
   "pointDefaultName": "Točka {n}",
   "@pointDefaultName": {
     "placeholders": {
@@ -658,8 +660,8 @@
     }
   },
   "secnjaImportWithdrawnNote": "Lastnik je seznam umaknil ali je potekel. Drevesa ostanejo.",
-  "secnjaRevoke": "Prekliči",
-  "secnjaRevokeConfirm": "Preklic povezave? Sekač je ne bo mogel več odpreti.",
+  "secnjaRevoke": "Ukini",
+  "secnjaRevokeConfirm": "Ukinem povezavo? Sekač je ne bo mogel več odpreti.",
   "secnjaShareFailed": "Deljenje ni uspelo — preveri povezavo",
   "secnjaForCutCount": "{count} za posek",
   "@secnjaForCutCount": {

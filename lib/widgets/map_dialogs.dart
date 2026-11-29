@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:latlong2/latlong.dart';
 
 import '../l10n/l10n.dart';
 import '../models/map_location.dart';
@@ -7,106 +6,12 @@ import '../services/cadastral_service.dart';
 import '../services/owner_lookup_service.dart';
 import '../services/si_valuation_service.dart';
 import 'auction_sheet.dart';
-import 'navigate_to_sheet.dart';
 import 'owner_list.dart';
 import 'parcel_info_widgets.dart';
-import 'sheet_parts.dart';
 
 /// Helper class for map-related dialogs
 class MapDialogs {
   MapDialogs._(); // Private constructor - static methods only
-
-  /// Sheet for a new point at [position] from the long-press quick view.
-  /// Nothing is mandatory: an empty name saves as "Točka [nextNumber]",
-  /// shown as the field's hint. The keyboard opens only when the user taps
-  /// the field. Back returns to the quick view
-  /// through [onBack]. Returns the name and coordinates, or null when the
-  /// user backs out or closes the sheet.
-  static Future<({String name, double latitude, double longitude})?>
-  showAddLocationDialog({
-    required BuildContext context,
-    required LatLng position,
-    required int nextNumber,
-    String? parcelLabel,
-    VoidCallback? onBack,
-  }) async {
-    final l10n = context.l10n;
-    final defaultName = l10n.pointDefaultName(nextNumber);
-    final coords = NavigateToSheet.coordinates(position);
-    final controller = TextEditingController();
-    var backedOut = false;
-    final name = await showModalBottomSheet<String>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) {
-        void save() {
-          final typed = controller.text.trim();
-          Navigator.of(context).pop(typed.isNotEmpty ? typed : defaultName);
-        }
-
-        return Padding(
-          // Stay above the keyboard.
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 16, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SheetHandle(),
-                  SheetHeader(
-                    icon: Icons.add_location_alt,
-                    color: Colors.red,
-                    title: context.l10n.mapwAddLocationTitle,
-                    subtitle: parcelLabel == null
-                        ? coords
-                        : '$parcelLabel · $coords',
-                    onBack: () {
-                      backedOut = true;
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: controller,
-                    textCapitalization: TextCapitalization.sentences,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => save(),
-                    decoration: InputDecoration(
-                      labelText: context.l10n.pointOwnNameLabel,
-                      hintText: defaultName,
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: save,
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    icon: const Icon(Icons.add_location),
-                    label: Text(context.l10n.commonSave),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-    if (backedOut) onBack?.call();
-    if (name == null) return null;
-    return (
-      name: name,
-      latitude: position.latitude,
-      longitude: position.longitude,
-    );
-  }
 
   /// Show dialog to confirm location deletion
   /// Returns true if confirmed, false if cancelled

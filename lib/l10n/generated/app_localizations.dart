@@ -3385,17 +3385,17 @@ abstract class AppLocalizations {
   /// **'Posekanih dreves'**
   String get parcelTreesCutLabel;
 
+  /// No description provided for @parcelZgsReport.
+  ///
+  /// In sl, this message translates to:
+  /// **'Možni posek po načrtu ZGS'**
+  String get parcelZgsReport;
+
   /// No description provided for @parcelLogCutButton.
   ///
   /// In sl, this message translates to:
-  /// **'Posek m³'**
+  /// **'Dodaj posek'**
   String get parcelLogCutButton;
-
-  /// No description provided for @parcelTreeButton.
-  ///
-  /// In sl, this message translates to:
-  /// **'Drevo'**
-  String get parcelTreeButton;
 
   /// No description provided for @parcelSearchNotFound.
   ///
@@ -3919,6 +3919,18 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{Označeno {count} drevo} two{Označeni {count} drevesi} few{Označena {count} drevesa} other{Označenih {count} dreves}}'**
   String secnjaMarkedSnack(int count);
 
+  /// No description provided for @pointPlaceName.
+  ///
+  /// In sl, this message translates to:
+  /// **'Ime točke'**
+  String get pointPlaceName;
+
+  /// No description provided for @pointPlaceTitle.
+  ///
+  /// In sl, this message translates to:
+  /// **'Nova točka'**
+  String get pointPlaceTitle;
+
   /// No description provided for @pointDefaultName.
   ///
   /// In sl, this message translates to:
@@ -3970,13 +3982,13 @@ abstract class AppLocalizations {
   /// No description provided for @secnjaRevoke.
   ///
   /// In sl, this message translates to:
-  /// **'Prekliči'**
+  /// **'Ukini'**
   String get secnjaRevoke;
 
   /// No description provided for @secnjaRevokeConfirm.
   ///
   /// In sl, this message translates to:
-  /// **'Preklic povezave? Sekač je ne bo mogel več odpreti.'**
+  /// **'Ukinem povezavo? Sekač je ne bo mogel več odpreti.'**
   String get secnjaRevokeConfirm;
 
   /// No description provided for @secnjaShareFailed.

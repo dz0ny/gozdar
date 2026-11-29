@@ -885,7 +885,7 @@ class _ParcelDetailScreenState extends ConsumerState<ParcelDetailScreen> {
     }
   }
 
-  Future<void> _logWoodCut() => _addCutEntry(focusTrees: false);
+  Future<void> _logWoodCut() => _addCutEntry();
 
   Future<void> _resetWoodCut() async {
     final confirmed = await showDialog<bool>(
@@ -913,18 +913,26 @@ class _ParcelDetailScreenState extends ConsumerState<ParcelDetailScreen> {
     }
   }
 
-  Future<void> _logTreesCut() => _addCutEntry(focusTrees: true);
+  /// The ZGS "Izpis podatkov o gozdu" for this parcel: growing stock and
+  /// the allowed cut by the forest plan. We only link to it; the data stays
+  /// with ZGS.
+  Uri? get _zgsReportUrl {
+    final ko = _parcel.cadastralMunicipality;
+    final number = _parcel.parcelNumber;
+    if (ko == null || number == null || HrOwnerService.isCroatianKo(ko)) {
+      return null;
+    }
+    return Uri.parse(
+      'https://prostor.zgs.gov.si/pregledovalnik/'
+      '?iskalnik=dkn&sifko=$ko&parcela=${Uri.encodeQueryComponent(number)}',
+    );
+  }
 
   /// Adds one entry to the Posekano history.
-  Future<void> _addCutEntry({required bool focusTrees}) async {
+  Future<void> _addCutEntry() async {
     final result = await CutEntryDialog.show(
       context,
-      initial: CutEntry(
-        parcelId: _parcel.id,
-        createdAt: DateTime.now(),
-        trees: focusTrees ? 1 : 0,
-      ),
-      focusTrees: focusTrees,
+      initial: CutEntry(parcelId: _parcel.id, createdAt: DateTime.now()),
     );
     if (result is! CutEntrySaved) return;
     await _databaseService.addCutEntry(result.entry);
@@ -1313,9 +1321,9 @@ class _ParcelDetailScreenState extends ConsumerState<ParcelDetailScreen> {
                     onResetCut: _resetWoodCut,
                     onResetTrees: _resetTreesCut,
                     onLogWoodCut: _logWoodCut,
-                    onLogTreesCut: _logTreesCut,
                     history: _cutEntries,
                     onEditEntry: _editCutEntry,
+                    zgsReportUrl: _zgsReportUrl,
                   ),
 
                   // Logs Card (logs geolocated within parcel)

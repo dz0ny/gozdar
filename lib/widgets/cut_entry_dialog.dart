@@ -25,28 +25,19 @@ class CutEntryDialog extends StatefulWidget {
   final CutEntry initial;
   final bool isEdit;
 
-  /// Puts the cursor in the trees field instead of m³.
-  final bool focusTrees;
-
   const CutEntryDialog({
     super.key,
     required this.initial,
     this.isEdit = false,
-    this.focusTrees = false,
   });
 
   static Future<CutEntryResult?> show(
     BuildContext context, {
     required CutEntry initial,
     bool isEdit = false,
-    bool focusTrees = false,
   }) => showDialog<CutEntryResult>(
     context: context,
-    builder: (_) => CutEntryDialog(
-      initial: initial,
-      isEdit: isEdit,
-      focusTrees: focusTrees,
-    ),
+    builder: (_) => CutEntryDialog(initial: initial, isEdit: isEdit),
   );
 
   @override
@@ -129,7 +120,7 @@ class _CutEntryDialogState extends State<CutEntryDialog> {
           const SizedBox(height: 12),
           TextField(
             controller: _volume,
-            autofocus: !widget.focusTrees,
+            autofocus: true,
             decoration: InputDecoration(
               labelText: l10n.cutEntryVolumeLabel,
               border: const OutlineInputBorder(),
@@ -141,7 +132,6 @@ class _CutEntryDialogState extends State<CutEntryDialog> {
           const SizedBox(height: 12),
           TextField(
             controller: _trees,
-            autofocus: widget.focusTrees,
             decoration: InputDecoration(
               labelText: l10n.parcelTreesCountLabel,
               border: const OutlineInputBorder(),

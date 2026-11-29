@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/cut_entry.dart';
 import '../models/parcel.dart';
 import '../l10n/l10n.dart';
+import '../utils/external_url.dart';
 import '../utils/formats.dart';
 
 /// Wood tracking card showing allowance, cut amount, progress, and action buttons
@@ -12,13 +13,16 @@ class ParcelWoodTrackingCard extends StatelessWidget {
   final VoidCallback onResetCut;
   final VoidCallback onResetTrees;
   final VoidCallback onLogWoodCut;
-  final VoidCallback onLogTreesCut;
 
   /// Posekano history, newest first.
   final List<CutEntry> history;
 
   /// Opens an entry to change or delete it.
   final ValueChanged<CutEntry>? onEditEntry;
+
+  /// ZGS report for this parcel (growing stock and allowed cut by the
+  /// forest plan). Null hides the link, e.g. for Croatian parcels.
+  final Uri? zgsReportUrl;
 
   const ParcelWoodTrackingCard({
     super.key,
@@ -27,9 +31,9 @@ class ParcelWoodTrackingCard extends StatelessWidget {
     required this.onResetCut,
     required this.onResetTrees,
     required this.onLogWoodCut,
-    required this.onLogTreesCut,
     this.history = const [],
     this.onEditEntry,
+    this.zgsReportUrl,
   });
 
   /// "1,25 m³ · 3 drevesa", leaving out what is zero.
@@ -131,6 +135,16 @@ class ParcelWoodTrackingCard extends StatelessWidget {
                 ),
               ),
             ),
+            if (zgsReportUrl != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                  onPressed: () => openExternalUrl(zgsReportUrl!),
+                  icon: const Icon(Icons.open_in_new, size: 18),
+                  label: Text(context.l10n.parcelZgsReport),
+                ),
+              ),
 
             divider,
 
@@ -240,26 +254,15 @@ class ParcelWoodTrackingCard extends StatelessWidget {
 
             const SizedBox(height: 16),
 
-            // Action buttons
-            Row(
-              children: [
-                Expanded(
-                  // Tonal, so the page has one filled primary (Navigiraj).
-                  child: FilledButton.tonalIcon(
-                    onPressed: onLogWoodCut,
-                    icon: const Icon(Icons.add),
-                    label: Text(context.l10n.parcelLogCutButton),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: onLogTreesCut,
-                    icon: const Icon(Icons.nature),
-                    label: Text(context.l10n.parcelTreeButton),
-                  ),
-                ),
-              ],
+            // One button: the dialog takes m³ and trees together.
+            // Tonal, so the page has one filled primary (Navigiraj).
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.tonalIcon(
+                onPressed: onLogWoodCut,
+                icon: const Icon(Icons.add),
+                label: Text(context.l10n.parcelLogCutButton),
+              ),
             ),
             if (history.isNotEmpty) ...[
               const SizedBox(height: 8),

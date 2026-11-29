@@ -87,7 +87,7 @@ void main() {
       state: SecnjaShareState.notShared,
     );
     expect(find.textContaining('velja do'), findsNothing);
-    expect(find.text('Prekliči'), findsNothing);
+    expect(find.text('Ukini'), findsNothing);
     await tester.tap(find.text('Deli sekaču'));
     expect(calls, ['share']);
   });
@@ -130,7 +130,7 @@ void main() {
       );
       expect(find.text('Posodobi povezavo'), findsNothing);
       expect(find.text('Deli sekaču'), findsNothing);
-      await tester.tap(find.text('Prekliči'));
+      await tester.tap(find.text('Ukini'));
       expect(calls, ['revoke']);
     },
   );

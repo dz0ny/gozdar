@@ -41,6 +41,7 @@ import '../widgets/tile_download_dialog.dart';
 import '../widgets/map_long_press_menu.dart';
 import '../widgets/secnja_finish_sheet.dart';
 import '../widgets/secnja_marking_panel.dart';
+import '../widgets/point_placing_panel.dart';
 import '../widgets/species_management_sheet.dart';
 import '../services/secnja_marking.dart';
 import '../services/secnja_share_flow.dart';
@@ -71,6 +72,7 @@ import '../widgets/map_camera_animator.dart';
 
 part 'map_tab/measurement_tool.dart';
 part 'map_tab/secnja.dart';
+part 'map_tab/point_placing.dart';
 part 'map_tab/offline_kataster.dart';
 part 'map_tab/parcel_import.dart';
 part 'map_tab/layers_menu.dart';
@@ -293,6 +295,9 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
 
   // Sečnja marking mode: crosshair at the map centre, one tap per tree.
   bool _secnjaMarking = false;
+
+  // Adding a saved point: crosshair at the map centre, name in the panel.
+  bool _pointPlacing = false;
   final _secnjaPrefs = SecnjaMarkingPrefs();
   List<String> _secnjaSpeciesList = const [];
   String? _secnjaSpecies;
@@ -599,31 +604,6 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
     }
   }
 
-  /// Show dialog to add a new location with editable coordinates
-  Future<void> _showAddLocationDialog(LatLng position) async {
-    final mapProvider = ref.read(mapNotifierProvider.notifier);
-    final points = mapProvider.locations.where((l) => !l.isSecnja).length;
-    final parcel = mapProvider.parcels
-        .where((p) => p.containsPoint(position))
-        .fold<Parcel?>(
-          null,
-          (best, p) => best == null || p.areaM2 < best.areaM2 ? p : best,
-        );
-    final result = await MapDialogs.showAddLocationDialog(
-      context: context,
-      position: position,
-      nextNumber: points + 1,
-      parcelLabel: parcel == null
-          ? null
-          : L10n.current.mapTabParcelShort(parcel.parcelNumber ?? parcel.name),
-      onBack: () => _showLongPressMenu(position),
-    );
-
-    if (result != null) {
-      await _addLocation(result.name, result.latitude, result.longitude);
-    }
-  }
-
   /// Add a new location to the database
   Future<void> _addLocation(String name, double lat, double lng) async {
     try {
@@ -861,7 +841,11 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
                 },
                 // Handle long press to show action menu as a bottom sheet
                 onLongPress: (tapPosition, point) {
-                  if (_measurement.isActive || _secnjaMarking) return;
+                  if (_measurement.isActive ||
+                      _secnjaMarking ||
+                      _pointPlacing) {
+                    return;
+                  }
                   _showLongPressMenu(point);
                 },
                 // Save map state when position/zoom/rotation changes
@@ -1198,9 +1182,20 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
 
           if (_secnjaMarking) _buildSecnjaPanel(),
 
+          if (_pointPlacing)
+            const Positioned.fill(
+              child: IgnorePointer(
+                child: Center(
+                  child: _MeasurementCrosshair(color: pointPinColor),
+                ),
+              ),
+            ),
+
+          if (_pointPlacing) _buildPointPlacingPanel(),
+
           // Attribution overlay (bottom left) - tap to see usage rights.
           // Hidden while measuring so it doesn't overlap the measurement panel.
-          if (!_measurement.isActive && !_secnjaMarking)
+          if (!_measurement.isActive && !_secnjaMarking && !_pointPlacing)
             Positioned(
               bottom: 4,
               left: 4,
@@ -1250,13 +1245,13 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
         onLayerSelectorPressed: _showLayerSelector,
         onSearchPressed: showParcelSearchDialog,
         onGpsPressed: _centerOnGpsLocation,
-        onSecnjaPressed: _startSecnjaAtGps,
         onLocationsPressed: _showLocationsSheet,
         // The found-parcel sheet (open while _searchedParcel is set) would
         // sit under the GPS button.
         hideBottomControls:
             _measurement.isActive ||
             _secnjaMarking ||
+            _pointPlacing ||
             _pendingImportParcel != null ||
             _searchedParcel != null,
       ),

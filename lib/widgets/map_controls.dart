@@ -17,8 +17,6 @@ class MapControls extends StatelessWidget {
   final VoidCallback onLayerSelectorPressed;
   final VoidCallback onGpsPressed;
 
-  /// Starts marking trees for felling where the user stands. Null hides it.
-  final VoidCallback? onSecnjaPressed;
   final VoidCallback? onLocationsPressed;
   final VoidCallback onSearchPressed;
 
@@ -34,7 +32,6 @@ class MapControls extends StatelessWidget {
     required this.onLayerSelectorPressed,
     required this.onGpsPressed,
     required this.onSearchPressed,
-    this.onSecnjaPressed,
     this.onLocationsPressed,
     this.hideBottomControls = false,
   });
@@ -97,20 +94,6 @@ class MapControls extends StatelessWidget {
                 textColor: Theme.of(context).colorScheme.onTertiary,
                 child: const Icon(Icons.location_on),
               ),
-            ),
-          ),
-        // Bottom left, above saved locations: mark trees for the logger.
-        if (!hideBottomControls && onSecnjaPressed != null)
-          Positioned(
-            bottom: hasLocations ? 80 : 8,
-            left: 4,
-            child: FloatingActionButton(
-              heroTag: 'map_secnja',
-              onPressed: onSecnjaPressed,
-              tooltip: context.l10n.mapwMarkFellingTitle,
-              backgroundColor: Colors.deepOrange,
-              foregroundColor: Colors.white,
-              child: const Icon(Icons.carpenter),
             ),
           ),
       ],
