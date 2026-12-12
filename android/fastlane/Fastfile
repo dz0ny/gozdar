@@ -54,14 +54,16 @@ platform :android do
     UI.success("APK built successfully at: #{apk_path}")
   end
 
-  desc "Build Play release AAB and upload to internal testing"
+  desc "Build Play release AAB and release it to internal testers"
   lane :internal do
     sh(play_build_command) unless skip_android_build?
 
+    # Completed, not draft: internal testers get it at once, as TestFlight
+    # testers get the iOS build.
     upload_to_play_store(
       aab: play_aab_path,
       track: "internal",
-      release_status: "draft",
+      release_status: "completed",
       json_key_data: play_service_account_json
     )
   end
