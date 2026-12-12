@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/map_layer.dart';
+import '../models/map_mode.dart';
 
 /// Service to persist map state (position, zoom, rotation, layers)
 class MapPreferencesService {
@@ -11,6 +14,8 @@ class MapPreferencesService {
   static const String _keyBaseLayer = 'map_base_layer';
   static const String _keyOverlays = 'map_overlays';
   static const String _keyWorkerUrl = 'map_worker_url';
+  static const String _keyMode = 'map_mode';
+  static const String _keyModeLayers = 'map_mode_layers_v2';
 
   // Default proxy URL
   static const String defaultWorkerUrl =
@@ -52,6 +57,56 @@ class MapPreferencesService {
     final prefs = await SharedPreferences.getInstance();
     final overlayNames = overlays.map((e) => e.name).toList();
     await prefs.setStringList(_keyOverlays, overlayNames);
+  }
+
+  /// Save the current [mode] and what each mode shows.
+  Future<void> saveModes(MapMode mode, Map<MapMode, ModeLayers> layers) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyMode, mode.name);
+    await prefs.setString(_keyModeLayers, encodeModeLayers(layers));
+  }
+
+  /// JSON of [layers]: `{mode: {base: name, overlays: [names]}}`.
+  static String encodeModeLayers(Map<MapMode, ModeLayers> layers) =>
+      jsonEncode({
+        for (final e in layers.entries)
+          e.key.name: {
+            'base': e.value.base.name,
+            'overlays': [for (final o in e.value.overlays) o.name],
+          },
+      });
+
+  /// Reads [encodeModeLayers] output; skips modes and layers it doesn't
+  /// know, so a removed layer can't break loading.
+  static Map<MapMode, ModeLayers> decodeModeLayers(String? json) {
+    if (json == null || json.isEmpty) return {};
+    try {
+      final raw = jsonDecode(json);
+      if (raw is! Map) return {};
+      final result = <MapMode, ModeLayers>{};
+      for (final entry in raw.entries) {
+        final mode = MapMode.byName(entry.key as String?);
+        final value = entry.value;
+        if (mode == null || value is! Map) continue;
+        final base = _layerType(value['base']);
+        if (base == null || MapMode.baseLayerOf(base) == null) continue;
+        final overlays = <MapLayerType>{
+          for (final name in (value['overlays'] as List?) ?? const [])
+            ?_layerType(name),
+        };
+        result[mode] = (base: base, overlays: overlays);
+      }
+      return result;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static MapLayerType? _layerType(Object? name) {
+    for (final type in MapLayerType.values) {
+      if (type.name == name) return type;
+    }
+    return null;
   }
 
   /// Save worker URL
@@ -120,13 +175,13 @@ class MapPreferencesService {
   Future<MapLayerType> getBaseLayer() async {
     final prefs = await SharedPreferences.getInstance();
     final layerName = prefs.getString(_keyBaseLayer);
-    // Default to ESRI for fresh installs
-    if (layerName == null) return MapLayerType.esriWorldImagery;
+    // Fresh install: the local orthophoto.
+    if (layerName == null) return MapLayerType.ortofoto;
 
     try {
       return MapLayerType.values.firstWhere((e) => e.name == layerName);
     } catch (_) {
-      return MapLayerType.esriWorldImagery;
+      return MapLayerType.ortofoto;
     }
   }
 
@@ -168,9 +223,8 @@ class MapPreferencesService {
     final zoom = prefs.getDouble(_keyZoom) ?? defaultZoom;
     final rotation = prefs.getDouble(_keyRotation) ?? defaultRotation;
 
-    // Default to ESRI for fresh installs
     final layerName = prefs.getString(_keyBaseLayer);
-    MapLayerType baseLayer = MapLayerType.esriWorldImagery;
+    MapLayerType baseLayer = MapLayerType.ortofoto;
     if (layerName != null) {
       try {
         baseLayer = MapLayerType.values.firstWhere((e) => e.name == layerName);
@@ -194,6 +248,15 @@ class MapPreferencesService {
 
     final workerUrl = prefs.getString(_keyWorkerUrl) ?? defaultWorkerUrl;
 
+    // Modes came later. Without a saved mode the map opens in Pregled with
+    // the layers it showed before, so an update changes nothing on screen.
+    final savedMode = MapMode.byName(prefs.getString(_keyMode));
+    final mode = savedMode ?? MapMode.pregled;
+    final modeLayers = decodeModeLayers(prefs.getString(_keyModeLayers));
+    if (savedMode == null) {
+      modeLayers[MapMode.pregled] = (base: baseLayer, overlays: {...overlays});
+    }
+
     return MapState(
       latitude: latitude,
       longitude: longitude,
@@ -202,6 +265,8 @@ class MapPreferencesService {
       baseLayer: baseLayer,
       overlays: overlays,
       workerUrl: workerUrl,
+      mode: mode,
+      modeLayers: modeLayers,
     );
   }
 }
@@ -215,6 +280,10 @@ class MapState {
   final MapLayerType baseLayer;
   final Set<MapLayerType> overlays;
   final String workerUrl;
+  final MapMode mode;
+
+  /// What each mode showed when last used; modes not used yet are missing.
+  final Map<MapMode, ModeLayers> modeLayers;
 
   const MapState({
     required this.latitude,
@@ -224,5 +293,7 @@ class MapState {
     required this.baseLayer,
     required this.overlays,
     required this.workerUrl,
+    this.mode = MapMode.pregled,
+    this.modeLayers = const {},
   });
 }

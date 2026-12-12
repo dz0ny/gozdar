@@ -1,16 +1,35 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+
+import 'package:latlong2/latlong.dart';
+
 import '../models/map_layer.dart';
+import '../models/map_mode.dart';
 import '../services/public_parcel_settings.dart';
+import 'layer_descriptions.dart';
+import 'layer_preview.dart';
+import 'map_mode_ui.dart';
 
 /// Modern bottom sheet for selecting map base layer and overlays
 class MapLayerSelector extends StatefulWidget {
   final MapLayer currentBaseLayer;
   final Set<MapLayerType> activeOverlays;
   final String? workerUrl;
+
+  /// Map centre: previews show it, and in Croatia the sheet offers Croatian
+  /// layers instead of Slovenian ones ([croatianView]).
+  final LatLng? center;
+  final bool croatianView;
   final ValueChanged<MapLayer> onBaseLayerChanged;
   final ValueChanged<MapLayerType> onOverlayToggled;
+
+  /// Current map mode. With [onModeChanged] the sheet opens on a "Namen"
+  /// tab that lists the mode's layers; both callbacks return what the map
+  /// shows afterwards.
+  final MapMode? mode;
+  final ModeLayers Function(MapMode mode)? onModeChanged;
+  final ModeLayers Function()? onResetMode;
   final VoidCallback? onImportFile;
   final VoidCallback? onDownloadTiles;
 
@@ -36,8 +55,13 @@ class MapLayerSelector extends StatefulWidget {
     required this.currentBaseLayer,
     required this.activeOverlays,
     required this.workerUrl,
+    this.center,
+    this.croatianView = false,
     required this.onBaseLayerChanged,
     required this.onOverlayToggled,
+    this.mode,
+    this.onModeChanged,
+    this.onResetMode,
     this.onImportFile,
     this.onDownloadTiles,
     this.vlakeAvailable = false,
@@ -55,8 +79,13 @@ class MapLayerSelector extends StatefulWidget {
     required MapLayer currentBaseLayer,
     required Set<MapLayerType> activeOverlays,
     required String? workerUrl,
+    LatLng? center,
+    bool croatianView = false,
     required ValueChanged<MapLayer> onBaseLayerChanged,
     required ValueChanged<MapLayerType> onOverlayToggled,
+    MapMode? mode,
+    ModeLayers Function(MapMode mode)? onModeChanged,
+    ModeLayers Function()? onResetMode,
     VoidCallback? onImportFile,
     VoidCallback? onDownloadTiles,
     bool vlakeAvailable = false,
@@ -84,8 +113,13 @@ class MapLayerSelector extends StatefulWidget {
             currentBaseLayer: currentBaseLayer,
             activeOverlays: activeOverlays,
             workerUrl: workerUrl,
+            center: center,
+            croatianView: croatianView,
             onBaseLayerChanged: onBaseLayerChanged,
             onOverlayToggled: onOverlayToggled,
+            mode: mode,
+            onModeChanged: onModeChanged,
+            onResetMode: onResetMode,
             onImportFile: onImportFile,
             onDownloadTiles: onDownloadTiles,
             vlakeAvailable: vlakeAvailable,
@@ -117,11 +151,15 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
   late Set<MapLayerType> _selectedOverlays;
   late bool _vlakeVisible;
   late bool _auctionsVisible;
+  MapMode? _mode;
+
+  bool get _hasModes => widget.mode != null && widget.onModeChanged != null;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: _hasModes ? 3 : 2, vsync: this);
+    _mode = widget.mode;
 
     // Initialize local state from widget
     _selectedBaseLayer = widget.currentBaseLayer;
@@ -232,6 +270,13 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
               splashFactory: NoSplash.splashFactory,
               overlayColor: WidgetStateProperty.all(Colors.transparent),
               tabs: [
+                if (_hasModes)
+                  Tab(
+                    height: 56,
+                    icon: const Icon(Icons.explore_outlined, size: 22),
+                    iconMargin: const EdgeInsets.only(bottom: 4),
+                    text: context.l10n.mapwTabPurpose,
+                  ),
                 Tab(
                   height: 56,
                   icon: const Icon(Icons.layers, size: 22),
@@ -252,10 +297,187 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
           Expanded(
             child: TabBarView(
               controller: _tabController,
-              children: [_buildBaseLayersTab(), _buildOverlaysTab()],
+              children: [
+                if (_hasModes) _buildPurposeTab(),
+                _buildBaseLayersTab(),
+                _buildOverlaysTab(),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Mirrors what the map shows after a mode change or reset.
+  void _showModeLayers(MapMode mode, ModeLayers layers) {
+    setState(() {
+      _mode = mode;
+      _selectedBaseLayer =
+          MapMode.baseLayerOf(layers.base) ?? _selectedBaseLayer;
+      _selectedOverlays = {...layers.overlays};
+    });
+  }
+
+  /// Hides Croatian layers outside the Croatian UI, and layers that need a
+  /// worker the app has none of.
+  bool _offered(MapLayer layer) {
+    if (MapLayer.localOnly.contains(layer.type)) return false;
+    if (layer.isCroatian && !_croatianUi && context.l10n.localeName != 'hr') {
+      return false;
+    }
+    // Slovenian maps don't cover Croatia.
+    if (layer.isSlovenian && _croatianUi) return false;
+    return layer.resolveUrlTemplate(widget.workerUrl) != null;
+  }
+
+  /// The map shows Croatia: offer Croatian layers, not Slovenian ones.
+  bool get _croatianUi => widget.croatianView;
+
+  /// The layers for the current purpose: mode chips, the mode's base maps
+  /// and overlays. Every layer is still under the other two tabs.
+  Widget _buildPurposeTab() {
+    final mode = _mode!;
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final bases = mode.basesFor(croatian: _croatianUi).where(_offered).toList();
+    final overlays = mode
+        .overlaysFor(croatian: _croatianUi)
+        .where(_offered)
+        .toList();
+    final modes = MapMode.valuesFor(croatian: _croatianUi);
+    final showVlake = mode == MapMode.teren && widget.vlakeAvailable;
+    return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      children: [
+        SizedBox(
+          height: 112,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: modes.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (context, i) {
+              final m = modes[i];
+              return _buildModeChip(
+                m,
+                selected: m == mode,
+                onTap: () {
+                  if (m == mode) return;
+                  _showModeLayers(m, widget.onModeChanged!(m));
+                },
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          mode.description(l10n),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 20),
+        _buildBaseLayerSection(l10n.mapwModeBase, bases),
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            l10n.mapwModeOverlays,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+        ),
+        Card(
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              _buildCadastreTile(),
+              ...overlays.map(_buildOverlayTile),
+              if (showVlake) _buildVlakeTile(),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (widget.onResetMode != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => _showModeLayers(mode, widget.onResetMode!()),
+              icon: const Icon(Icons.restart_alt, size: 20),
+              label: Text(l10n.mapwModeReset),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
+          child: Text(
+            l10n.mapwAllLayersHint,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// A small picture card for [mode] in the purpose tab.
+  Widget _buildModeChip(
+    MapMode mode, {
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final defaults = mode.defaultsFor(croatian: _croatianUi);
+    final layers = [
+      ?MapMode.baseLayerOf(defaults.base),
+      for (final l in mode.overlays)
+        if (defaults.overlays.contains(l.type)) l,
+    ];
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox(
+        width: 84,
+        child: Column(
+          children: [
+            DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: selected ? colorScheme.primary : Colors.transparent,
+                  width: 3,
+                ),
+              ),
+              child: LayerPreview(
+                layers: layers,
+                workerUrl: widget.workerUrl,
+                center: widget.center,
+                size: 72,
+                borderRadius: BorderRadius.circular(14),
+                fallbackIcon: mode.icon,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              mode.label(context.l10n),
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? colorScheme.primary : null,
+                height: 1.1,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -266,7 +488,10 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
       MapLayer.ortofoto2023,
       MapLayer.ortofoto2022,
       MapLayer.dofIr,
+      MapLayer.dtk50,
+      MapLayer.ttn,
       MapLayer.dmr,
+      MapLayer.lidar,
     ]);
     final international = _buildBaseLayerSection(
       context.l10n.mapwInternationalMaps,
@@ -284,10 +509,10 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
       MapLayer.hrDof2021,
       MapLayer.hrDof2019,
     ]);
-    // Croatian users get their own maps first, Slovenian ones last.
-    final croatian = context.l10n.localeName == 'hr';
-    final sections = croatian
-        ? [croatianMaps, international, slovenian]
+    // Croatian users get their own maps and no Slovenian ones: those don't
+    // cover Croatia.
+    final sections = _croatianUi
+        ? [croatianMaps, international]
         : [slovenian, croatianMaps, international];
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -373,25 +598,15 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
           widget.onBaseLayerChanged(layer);
         },
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(10),
           child: Row(
             children: [
-              // Icon
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? colorScheme.primary
-                      : colorScheme.surfaceContainer,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(
-                  _getBaseLayerIcon(layer.type),
-                  color: isSelected
-                      ? colorScheme.onPrimary
-                      : colorScheme.onSurfaceVariant,
-                ),
+              LayerPreview(
+                layers: [layer],
+                workerUrl: widget.workerUrl,
+                center: widget.center,
+                size: 64,
+                fallbackIcon: _getBaseLayerIcon(layer.type),
               ),
               const SizedBox(width: 16),
               // Text
@@ -408,8 +623,8 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      layer.attribution,
-                      style: Theme.of(context).textTheme.bodySmall
+                      layerDescription(context.l10n, layer.type),
+                      style: Theme.of(context).textTheme.bodyMedium
                           ?.copyWith(color: colorScheme.onSurfaceVariant),
                     ),
                   ],
@@ -513,6 +728,8 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
   Widget _buildCategoryList() {
     final categories = MapLayer.overlaysByCategory.entries.where((entry) {
       final layers = entry.value.where((layer) {
+        if (MapLayer.localOnly.contains(layer.type)) return false;
+        if (layer.isSlovenian && _croatianUi) return false;
         // Filter by search query
         if (_searchQuery.isNotEmpty &&
             !layer.name.toLowerCase().contains(_searchQuery)) {
@@ -523,7 +740,7 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
       return layers.isNotEmpty;
     }).toList();
     // In Croatian the DGU layers come first; in Slovenian they trail.
-    if (context.l10n.localeName == 'hr') {
+    if (_croatianUi) {
       final i = categories.indexWhere((e) => e.key == OverlayCategory.hrvatska);
       if (i > 0) categories.insert(0, categories.removeAt(i));
     }
@@ -553,6 +770,15 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       children: [
+        if (_searchQuery.isEmpty)
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: _buildCadastreTile(),
+          ),
         for (final entry in categories)
           _buildCategoryCard(entry.key, entry.value),
         _buildLegend(),
@@ -563,6 +789,9 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
 
   Widget _buildCategoryCard(OverlayCategory category, List<MapLayer> layers) {
     final filteredLayers = layers.where((layer) {
+      // Always on, nothing to pick.
+      if (MapLayer.localOnly.contains(layer.type)) return false;
+      if (layer.isSlovenian && _croatianUi) return false;
       // Filter by search query
       if (_searchQuery.isNotEmpty &&
           !layer.name.toLowerCase().contains(_searchQuery)) {
@@ -850,6 +1079,44 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
     );
   }
 
+  /// The local cadastre: always on, so a ticked box that can't be cleared.
+  Widget _buildCadastreTile() {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(Icons.lock_outline, color: theme.colorScheme.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  MapLayer.kataster.name,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  context.l10n.mapwCadastreAlwaysOn,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildOverlayTile(MapLayer layer) {
     final isActive = _selectedOverlays.contains(layer.type);
 
@@ -903,10 +1170,10 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
                           : FontWeight.normal,
                     ),
                   ),
-                  if (layer.attribution.isNotEmpty) ...[
+                  ...[
                     const SizedBox(height: 2),
                     Text(
-                      layer.attribution,
+                      layerDescription(context.l10n, layer.type),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
@@ -927,6 +1194,8 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
         return Icons.map;
       case MapLayerType.openTopoMap:
       case MapLayerType.esriTopoMap:
+      case MapLayerType.dtk50:
+      case MapLayerType.ttn:
         return Icons.terrain;
       case MapLayerType.esriWorldImagery:
         return Icons.satellite_alt;
@@ -940,6 +1209,7 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
       case MapLayerType.dofIr:
         return Icons.gradient;
       case MapLayerType.dmr:
+      case MapLayerType.lidar:
         return Icons.view_in_ar;
       default:
         return Icons.layers;
@@ -953,6 +1223,8 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
         return l10n.mapwCatAdministrativno;
       case OverlayCategory.infrastruktura:
         return l10n.mapwCatInfrastruktura;
+      case OverlayCategory.teren:
+        return l10n.mapwCatTeren;
       case OverlayCategory.gozdnoGospodarstvo:
         return l10n.mapwCatGozdnoGospodarstvo;
       case OverlayCategory.zavarovanaObmocja:
@@ -974,6 +1246,8 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
         return Icons.location_city;
       case OverlayCategory.infrastruktura:
         return Icons.route;
+      case OverlayCategory.teren:
+        return Icons.landscape;
       case OverlayCategory.gozdnoGospodarstvo:
         return Icons.park;
       case OverlayCategory.zavarovanaObmocja:

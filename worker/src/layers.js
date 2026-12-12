@@ -1,5 +1,9 @@
 const GEOSERVER = 'https://prostor.zgs.gov.si/geoserver/wms';
-const GURS_WMS = 'https://ipi.eprostor.gov.si/wms-si-gurs-kn/wms';
+// GURS IPI services. They answer 403 to any request outside their rules
+// (known parameters only), see worker/src/wfs.js.
+const GURS_KN = 'https://ipi.eprostor.gov.si/wms-si-gurs-kn/wms';
+const GURS_DTS = 'https://ipi.eprostor.gov.si/wms-si-gurs-dts/wms';
+const GURS_DTM = 'https://ipi.eprostor.gov.si/wms-si-gurs-dtm/wms';
 // const GEOWEBCACHE = 'https://prostor.zgs.gov.si/geowebcache/service/wms'; // Not used to allow on-the-fly rendering
 
 // Base layers (mutually exclusive)
@@ -12,6 +16,9 @@ export const BASE_LAYERS = {
   'ortofoto-2022': { name: 'Ortofoto 2022', proxy: true },
   'dof-ir': { name: 'Ortofoto IR', proxy: true },
   'dmr': { name: 'DMR (relief)', proxy: true },
+  'dtk-50': { name: 'Topografska karta 1 : 50 000', proxy: true },
+  'ttn': { name: 'Topografski nacrt 1 : 5000', proxy: true },
+  'lidar': { name: 'Lidarski relief', proxy: true },
 };
 
 // Overlay layers organized by category
@@ -32,6 +39,12 @@ export const OVERLAY_LAYERS = {
     'glavne-ceste': { name: 'Glavne ceste' },
     'zeleznice': { name: 'Zeleznice' },
     'planinske-poti': { name: 'Planinske poti' },
+    'elektrovodi': { name: 'Elektrovodi' },
+    'zicnice': { name: 'Zicnice' },
+  },
+  'Relief in vode': {
+    'plastnice': { name: 'Plastnice' },
+    'vode': { name: 'Vode' },
   },
   'Gozdno gospodarstvo': {
     'sestoji': { name: 'Sestoji' },
@@ -79,32 +92,99 @@ export const LAYERS = {
     layers: 'pregledovalnik:DOF25',
     format: 'image/jpeg',
     transparent: false,
+    minZoom: 8,
   },
   'ortofoto-2023': {
     baseUrl: GEOSERVER,
     layers: 'pregledovalnik:DOF_2023',
     format: 'image/jpeg',
     transparent: false,
+    minZoom: 8,
   },
   'ortofoto-2022': {
     baseUrl: GEOSERVER,
     layers: 'pregledovalnik:DOF_2022',
     format: 'image/jpeg',
     transparent: false,
+    minZoom: 8,
   },
   'dof-ir': {
     baseUrl: GEOSERVER,
     layers: 'pregledovalnik:DOF_IR',
     format: 'image/jpeg',
     transparent: false,
+    minZoom: 8,
   },
   'dmr': {
     baseUrl: GEOSERVER,
     layers: 'pregledovalnik:DMR',
     format: 'image/jpeg',
     transparent: false,
+    minZoom: 8,
   },
 
+  // GURS IPI maps. `minZoom` is the lowest zoom the proxy serves (default
+  // 15); `base` layers skip the R2 cache.
+  'dtk-50': {
+    baseUrl: GURS_DTS,
+    layers: 'SI.GURS.DK:DTK50',
+    format: 'image/jpeg',
+    transparent: false,
+    base: true,
+    minZoom: 8,
+  },
+  // TTN5/TTN10 draws only below 1 : 11 000, that is from zoom 16.
+  'ttn': {
+    baseUrl: GURS_DTS,
+    layers: 'SI.GURS.DK:TTN5_TTN10',
+    format: 'image/jpeg',
+    transparent: false,
+    base: true,
+    minZoom: 16,
+  },
+  'lidar': {
+    baseUrl: GURS_DTS,
+    layers: 'SI.GURS.ZPDZ:LIDAR',
+    format: 'image/jpeg',
+    transparent: false,
+    base: true,
+    minZoom: 8,
+  },
+
+  // ============ GURS IPI OVERLAYS ============
+  // DTM and cadastre layers draw only below 1 : 10 100 (zoom 16); contour
+  // lines below 1 : 25 000 (zoom 14). `opacity` thins filled layers so the
+  // base map shows through.
+  'plastnice': {
+    baseUrl: GURS_DTM,
+    layers: 'SI.GURS.DTM:EL_PLASTNICE_L',
+    format: 'image/png',
+    transparent: true,
+    minZoom: 14,
+  },
+  'vode': {
+    baseUrl: GURS_DTM,
+    layers: 'SI.GURS.DTM:HY_TEKOCEVODE_P,SI.GURS.DTM:HY_STOJECEVODE_P,SI.GURS.DTM:HY_TEKOCEVODE_L',
+    styles: ',,',
+    format: 'image/png',
+    transparent: true,
+    minZoom: 16,
+    opacity: 0.6,
+  },
+  'elektrovodi': {
+    baseUrl: GURS_DTM,
+    layers: 'SI.GURS.DTM:US_ELEKTROVODI_L',
+    format: 'image/png',
+    transparent: true,
+    minZoom: 16,
+  },
+  'zicnice': {
+    baseUrl: GURS_DTM,
+    layers: 'SI.GURS.DTM:TN_ZICNICE_L',
+    format: 'image/png',
+    transparent: true,
+    minZoom: 16,
+  },
   // ============ ADMINISTRATIVE ============
   'kataster': {
     baseUrl: GEOSERVER,

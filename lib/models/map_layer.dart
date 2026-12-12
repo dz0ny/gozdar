@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 enum OverlayCategory {
   administrativno,
   infrastruktura,
+  teren,
   gozdnoGospodarstvo,
   zavarovanaObmocja,
   nevarnostiInSkode,
@@ -91,6 +92,15 @@ enum MapLayerType {
   hrDof2023,
   hrDof2021,
   hrDof2019,
+
+  // GURS IPI (ipi.eprostor.gov.si). Appended like the Croatian ones.
+  dtk50,
+  ttn,
+  lidar,
+  plastnice,
+  vode,
+  elektrovodi,
+  zicnice,
 }
 
 class MapLayer {
@@ -160,9 +170,12 @@ class MapLayer {
     return const {};
   }
 
-  /// Check if this layer is from Slovenian prostor.zgs.gov.si server
+  /// Slovenian layer: from the ZGS server (prostor.zgs.gov.si) or the GURS
+  /// IPI services (ipi.eprostor.gov.si).
   bool get isSlovenian =>
-      isWms && (wmsBaseUrl?.contains('prostor.zgs.gov.si') ?? false);
+      isWms &&
+      ((wmsBaseUrl?.contains('prostor.zgs.gov.si') ?? false) ||
+          (wmsBaseUrl?.contains('ipi.eprostor.gov.si') ?? false));
 
   /// Croatian DGU layer: cadastre from the portal Uređena zemlja or an
   /// orthophoto from geoportal.dgu.hr.
@@ -188,6 +201,23 @@ class MapLayer {
   }
 
   int get downloadMaxZoom => nativeMaxZoom;
+
+  /// Lowest zoom the worker proxy serves when a layer sets no [minZoom]
+  /// (worker/src/tiles.js DEFAULT_MIN_ZOOM). Below it every tile is empty.
+  static const double proxyDefaultMinZoom = 15;
+
+  /// Drawn from the local parcel database, never fetched as tiles, and
+  /// always on: the map always shows the parcels it has.
+  static const localOnly = {MapLayerType.kataster, MapLayerType.katasterNazivi};
+
+  /// Lowest zoom at which this layer draws anything: its [minZoom], or for a
+  /// layer the worker proxies without one, [proxyDefaultMinZoom].
+  double get firstTileZoom {
+    if (minZoom > 0) return minZoom;
+    final proxied =
+        (urlTemplate == null || urlTemplate!.isEmpty) && isWms && !isDirectWms;
+    return proxied ? proxyDefaultMinZoom : 0;
+  }
 
   /// WMS layer the app requests itself: the server speaks EPSG:3857, so a
   /// map tile is one GetMap of the tile's bounding box (DGU). Slovenian
@@ -311,6 +341,33 @@ class MapLayer {
     const LatLng(46.60, 19.50),
   );
 
+  /// Whether [point] is in Croatia rather than Slovenia, by the Croatian
+  /// box; [inSlovenia] settles the border strip the boxes share.
+  static bool isCroatianPoint(LatLng point, {required bool inSlovenia}) =>
+      !inSlovenia && _croatia.contains(point);
+
+  /// The base to show instead of [base] in the other country: Slovenian
+  /// maps draw nothing in Croatia and Croatian ones nothing in Slovenia.
+  /// Null when [base] works in [croatia]'s country already.
+  static MapLayer? counterpartIn(MapLayer base, {required bool croatia}) {
+    if (croatia && base.isSlovenian) {
+      return switch (base.type) {
+        MapLayerType.ortofoto ||
+        MapLayerType.ortofoto2023 ||
+        MapLayerType.dofIr => hrDof2023,
+        MapLayerType.ortofoto2022 => hrDof2021,
+        _ => openTopoMap,
+      };
+    }
+    if (!croatia && base.isCroatian) {
+      return switch (base.type) {
+        MapLayerType.hrDof2021 => ortofoto2022,
+        _ => ortofoto,
+      };
+    }
+    return null;
+  }
+
   /// Bounding box of the country an orthophoto covers, so a partner layer
   /// ([stackFor]) asks for no tiles beyond it; null for the rest. Only a
   /// box: Croatia's still holds most of Slovenia, where its tiles come back
@@ -348,7 +405,7 @@ class MapLayer {
   /// (enum value kept as openTopoMap for saved-preferences compatibility)
   static const openTopoMap = MapLayer(
     type: MapLayerType.openTopoMap,
-    name: 'Topo LIDAR + OSM',
+    name: 'Turistična karta',
     urlTemplate: 'https://mapserver.mapy.cz/turist-en/retina/{z}-{x}-{y}',
     attribution: '© Seznam.cz, © OpenStreetMap contributors',
     maxZoom: 19,
@@ -378,6 +435,8 @@ class MapLayer {
     type: MapLayerType.ortofoto,
     name: 'Ortofoto 2024',
     attribution: '© GURS',
+    // The worker serves it from zoom 8 (worker/src/layers.js).
+    minZoom: 8,
     maxZoom: 21,
     isWms: true,
     wmsBaseUrl: 'https://prostor.zgs.gov.si/geowebcache/service/wms?',
@@ -390,6 +449,8 @@ class MapLayer {
     type: MapLayerType.ortofoto2023,
     name: 'Ortofoto 2023',
     attribution: '© GURS',
+    // The worker serves it from zoom 8 (worker/src/layers.js).
+    minZoom: 8,
     maxZoom: 21,
     isWms: true,
     wmsBaseUrl: 'https://prostor.zgs.gov.si/geowebcache/service/wms?',
@@ -402,6 +463,8 @@ class MapLayer {
     type: MapLayerType.ortofoto2022,
     name: 'Ortofoto 2022',
     attribution: '© GURS',
+    // The worker serves it from zoom 8 (worker/src/layers.js).
+    minZoom: 8,
     maxZoom: 21,
     isWms: true,
     wmsBaseUrl: 'https://prostor.zgs.gov.si/geowebcache/service/wms?',
@@ -414,6 +477,8 @@ class MapLayer {
     type: MapLayerType.dofIr,
     name: 'Ortofoto IR',
     attribution: '© GURS',
+    // The worker serves it from zoom 8 (worker/src/layers.js).
+    minZoom: 8,
     maxZoom: 21,
     isWms: true,
     wmsBaseUrl: 'https://prostor.zgs.gov.si/geowebcache/service/wms?',
@@ -473,6 +538,8 @@ class MapLayer {
     type: MapLayerType.dmr,
     name: 'DMR (relief)',
     attribution: '© GURS',
+    // The worker serves it from zoom 8 (worker/src/layers.js).
+    minZoom: 8,
     maxZoom: 19,
     isWms: true,
     wmsBaseUrl: 'https://prostor.zgs.gov.si/geowebcache/service/wms?',
@@ -480,7 +547,119 @@ class MapLayer {
     wmsFormat: 'image/jpeg',
   );
 
+  // GURS IPI maps (ipi.eprostor.gov.si), drawn through the worker like the
+  // other Slovenian layers. Zoom limits mirror worker/src/layers.js.
+
+  /// DTK50 - national topographic map 1 : 50 000. The raster is sharp up to
+  /// zoom 15 (about 1 : 12 000 on screen); beyond that it is enlarged.
+  static const dtk50 = MapLayer(
+    type: MapLayerType.dtk50,
+    name: 'Topografska karta 1 : 50 000',
+    attribution: '© GURS',
+    minZoom: 8,
+    maxZoom: 15,
+    isWms: true,
+    wmsBaseUrl: 'https://ipi.eprostor.gov.si/wms-si-gurs-dts/wms?',
+    wmsLayers: ['SI.GURS.DK:DTK50'],
+    wmsFormat: 'image/jpeg',
+  );
+
+  /// TTN5/TTN10 - basic topographic plan. GURS draws it only below
+  /// 1 : 11 000, that is from zoom 16.
+  static const ttn = MapLayer(
+    type: MapLayerType.ttn,
+    name: 'Topografski načrt 1 : 5000',
+    attribution: '© GURS',
+    minZoom: 16,
+    maxZoom: 19,
+    isWms: true,
+    wmsBaseUrl: 'https://ipi.eprostor.gov.si/wms-si-gurs-dts/wms?',
+    wmsLayers: ['SI.GURS.DK:TTN5_TTN10'],
+    wmsFormat: 'image/jpeg',
+  );
+
+  /// Lidar hillshade.
+  static const lidar = MapLayer(
+    type: MapLayerType.lidar,
+    name: 'Lidarski relief',
+    attribution: '© GURS',
+    minZoom: 8,
+    maxZoom: 19,
+    isWms: true,
+    wmsBaseUrl: 'https://ipi.eprostor.gov.si/wms-si-gurs-dts/wms?',
+    wmsLayers: ['SI.GURS.ZPDZ:LIDAR'],
+    wmsFormat: 'image/jpeg',
+  );
+
   // ============ OVERLAY LAYERS ============
+
+  /// Contour lines from the topographic model DTM5.
+  static const plastnice = MapLayer(
+    type: MapLayerType.plastnice,
+    name: 'Plastnice',
+    attribution: '© GURS',
+    minZoom: 14,
+    maxZoom: 19,
+    isWms: true,
+    wmsBaseUrl: 'https://ipi.eprostor.gov.si/wms-si-gurs-dtm/wms?',
+    wmsLayers: ['SI.GURS.DTM:EL_PLASTNICE_L'],
+    wmsFormat: 'image/png',
+    isTransparent: true,
+    isOverlay: true,
+    category: OverlayCategory.teren,
+  );
+
+  /// Running and standing water (DTM5).
+  static const vode = MapLayer(
+    type: MapLayerType.vode,
+    name: 'Vode',
+    attribution: '© GURS',
+    minZoom: 16,
+    maxZoom: 19,
+    isWms: true,
+    wmsBaseUrl: 'https://ipi.eprostor.gov.si/wms-si-gurs-dtm/wms?',
+    wmsLayers: [
+      'SI.GURS.DTM:HY_TEKOCEVODE_P',
+      'SI.GURS.DTM:HY_STOJECEVODE_P',
+      'SI.GURS.DTM:HY_TEKOCEVODE_L',
+    ],
+    wmsFormat: 'image/png',
+    isTransparent: true,
+    isOverlay: true,
+    category: OverlayCategory.teren,
+  );
+
+  /// Power lines (DTM5).
+  static const elektrovodi = MapLayer(
+    type: MapLayerType.elektrovodi,
+    name: 'Elektrovodi',
+    attribution: '© GURS',
+    minZoom: 16,
+    maxZoom: 19,
+    isWms: true,
+    wmsBaseUrl: 'https://ipi.eprostor.gov.si/wms-si-gurs-dtm/wms?',
+    wmsLayers: ['SI.GURS.DTM:US_ELEKTROVODI_L'],
+    wmsFormat: 'image/png',
+    isTransparent: true,
+    isOverlay: true,
+    category: OverlayCategory.infrastruktura,
+  );
+
+  /// Cableways (DTM5).
+  static const zicnice = MapLayer(
+    type: MapLayerType.zicnice,
+    name: 'Žičnice',
+    attribution: '© GURS',
+    minZoom: 16,
+    maxZoom: 19,
+    isWms: true,
+    wmsBaseUrl: 'https://ipi.eprostor.gov.si/wms-si-gurs-dtm/wms?',
+    wmsLayers: ['SI.GURS.DTM:TN_ZICNICE_L'],
+    wmsFormat: 'image/png',
+    isTransparent: true,
+    isOverlay: true,
+    category: OverlayCategory.infrastruktura,
+  );
 
   /// Kataster - Cadastral parcels (Katastrske parcele)
   static const kataster = MapLayer(
@@ -1201,6 +1380,9 @@ class MapLayer {
     hrDof2021,
     hrDof2019,
     dmr,
+    dtk50,
+    ttn,
+    lidar,
   ];
 
   /// Overlay layers (can be toggled on/off) - organized by category
@@ -1220,6 +1402,11 @@ class MapLayer {
     glavneCeste,
     zeleznice,
     planinskePoti,
+    elektrovodi,
+    zicnice,
+    // Terrain
+    plastnice,
+    vode,
     // Forest Management
     sestoji,
     odsekiGozdni,

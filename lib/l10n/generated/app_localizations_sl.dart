@@ -1549,6 +1549,9 @@ class AppLocalizationsSl extends AppLocalizations {
   String get mapwCatPosebno => 'Posebno';
 
   @override
+  String get mapwCatTeren => 'Relief in vode';
+
+  @override
   String get mapwCatHrvatska => 'Hrvaška (DGU)';
 
   @override
@@ -1559,6 +1562,239 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get mapwEndNavigation => 'Končaj navigacijo';
+
+  @override
+  String get mapModePregled => 'Pregled';
+
+  @override
+  String get mapModeParcele => 'Parcele';
+
+  @override
+  String get mapModeTeren => 'Teren';
+
+  @override
+  String get mapModeVarstvo => 'Varstvo in škode';
+
+  @override
+  String get mapwTabPurpose => 'Namen';
+
+  @override
+  String get mapwModeBase => 'Podlaga';
+
+  @override
+  String get mapwModeOverlays => 'Sloji';
+
+  @override
+  String get mapwModeReset => 'Ponastavi način';
+
+  @override
+  String get mapwAllLayersHint =>
+      'Vsi sloji so pod zavihkoma Podlaga in Prekrivni sloji.';
+
+  @override
+  String get layerDescOpenStreetMap => 'Ceste, kraji in poti';
+
+  @override
+  String get layerDescOpenTopoMap => 'Relief s cestami in potmi';
+
+  @override
+  String get layerDescEsriWorldImagery => 'Satelitski posnetek vsega sveta';
+
+  @override
+  String get layerDescEsriTopoMap => 'Svetovna topografska karta';
+
+  @override
+  String get layerDescOrtofoto => 'Najnovejši letalski posnetek Slovenije';
+
+  @override
+  String get layerDescOrtofoto2023 => 'Letalski posnetek iz leta 2023';
+
+  @override
+  String get layerDescOrtofoto2022 => 'Letalski posnetek iz leta 2022';
+
+  @override
+  String get layerDescDofIr => 'Infrardeči posnetek: zdravo drevje je rdeče';
+
+  @override
+  String get layerDescDmr => 'Senčen relief terena';
+
+  @override
+  String get layerDescKataster => 'Meje parcel';
+
+  @override
+  String get layerDescKatasterNazivi => 'Meje in številke parcel';
+
+  @override
+  String get layerDescKatastrskObcine => 'Meje katastrskih občin';
+
+  @override
+  String get layerDescObcine => 'Meje občin';
+
+  @override
+  String get layerDescUpravneEnote => 'Meje upravnih enot';
+
+  @override
+  String get layerDescStatisticneRegije => 'Statistične regije';
+
+  @override
+  String get layerDescNaselja => 'Območja naselij';
+
+  @override
+  String get layerDescHisnestevilke => 'Hišne številke';
+
+  @override
+  String get layerDescDrzavnaMeja => 'Državna meja';
+
+  @override
+  String get layerDescGozdneCeste => 'Ceste za spravilo lesa';
+
+  @override
+  String get layerDescGlavneCeste => 'Državne in lokalne ceste';
+
+  @override
+  String get layerDescZeleznice => 'Železniške proge';
+
+  @override
+  String get layerDescPlaninskePoti => 'Označene planinske poti';
+
+  @override
+  String get layerDescSestoji => 'Sestoji po razvojni fazi';
+
+  @override
+  String get layerDescOdsekiGozdni => 'Gozdni odseki iz gozdnega načrta';
+
+  @override
+  String get layerDescRevirji => 'Območja revirnih gozdarjev';
+
+  @override
+  String get layerDescGozdnaMaska => 'Kje je gozd';
+
+  @override
+  String get layerDescGge => 'Gozdnogospodarske enote';
+
+  @override
+  String get layerDescGgo => 'Gozdnogospodarska območja';
+
+  @override
+  String get layerDescGozdniRezervati => 'Gozd brez sečnje';
+
+  @override
+  String get layerDescVarovalniGozdovi =>
+      'Gozd, ki varuje pred plazovi in erozijo';
+
+  @override
+  String get layerDescNatura2000 => 'Varovana območja EU';
+
+  @override
+  String get layerDescZavarovanaObmocja => 'Narodni in krajinski parki';
+
+  @override
+  String get layerDescNaravneVrednote => 'Naravne znamenitosti';
+
+  @override
+  String get layerDescEkoloskoObmocja => 'Ekološko pomembna območja';
+
+  @override
+  String get layerDescKoridorji => 'Poti prehoda živali';
+
+  @override
+  String get layerDescEkocelice => 'Otoki starega gozda';
+
+  @override
+  String get layerDescHabitatnaDrevesa => 'Drevesa, ki ostanejo za živali';
+
+  @override
+  String get layerDescPozarnaOgrozenost => 'Stopnja požarne ogroženosti';
+
+  @override
+  String get layerDescGozdniPozari => 'Pretekli gozdni požari';
+
+  @override
+  String get layerDescProtipozarnePreseke => 'Pasovi brez drevja proti požaru';
+
+  @override
+  String get layerDescVetrolom2017 => 'Škoda od vetra 2017';
+
+  @override
+  String get layerDescVetrolom2018 => 'Škoda od vetra 2018';
+
+  @override
+  String get layerDescZled2014 => 'Škoda od žleda 2014';
+
+  @override
+  String get layerDescPodlubniki => 'Napad lubadarjev 2015–2019';
+
+  @override
+  String get layerDescKrcitve => 'Krčitve gozda';
+
+  @override
+  String get layerDescLesnaProizvodnja => 'Pomen gozda za les';
+
+  @override
+  String get layerDescVarovalnaFunkcija => 'Pomen gozda za varovanje tal';
+
+  @override
+  String get layerDescRekreacija => 'Pomen gozda za rekreacijo';
+
+  @override
+  String get layerDescLovisca => 'Meje lovišč';
+
+  @override
+  String get layerDescHrKataster => 'Meje čestic na Hrvaškem';
+
+  @override
+  String get layerDescHrKatasterNazivi => 'Meje in številke čestic na Hrvaškem';
+
+  @override
+  String get layerDescHrKatastarskeOpcine => 'Katastrske občine na Hrvaškem';
+
+  @override
+  String get layerDescHrDof2023 => 'Letalski posnetek Hrvaške 2023/24';
+
+  @override
+  String get layerDescHrDof2021 => 'Letalski posnetek Hrvaške 2021/22';
+
+  @override
+  String get layerDescHrDof2019 => 'Letalski posnetek Hrvaške 2019/20';
+
+  @override
+  String get layerDescDtk50 => 'Klasična karta s plastnicami in imeni';
+
+  @override
+  String get layerDescTtn => 'Podroben načrt za ogled od blizu';
+
+  @override
+  String get layerDescLidar => 'Teren brez drevja: vlake, jarki, kolovozi';
+
+  @override
+  String get layerDescPlastnice => 'Črte enake nadmorske višine';
+
+  @override
+  String get layerDescVode => 'Potoki, reke in jezera';
+
+  @override
+  String get layerDescElektrovodi => 'Daljnovodi nad terenom';
+
+  @override
+  String get layerDescZicnice => 'Žičnice in tovorne žičnice';
+
+  @override
+  String get mapModeDescPregled => 'Satelitski posnetek in meje parcel';
+
+  @override
+  String get mapModeDescParcele => 'Meje parcel iz naložene baze';
+
+  @override
+  String get mapModeDescTeren => 'Karta, relief, plastnice in vode';
+
+  @override
+  String get mapModeDescVarstvo => 'Varovana območja, požari in škode';
+
+  @override
+  String get mapwMoreLayers => 'Vsi sloji';
+
+  @override
+  String get mapwCadastreAlwaysOn => 'Meje in številke parcel · vedno prikazan';
 
   @override
   String get parcelPointUnknown => 'Točka ?';

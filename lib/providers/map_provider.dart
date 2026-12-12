@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import '../l10n/l10n.dart';
 import '../models/map_location.dart';
 import '../models/map_layer.dart';
+import '../models/map_mode.dart';
 import '../models/parcel.dart';
 import '../models/log_entry.dart';
 import '../models/navigation_target.dart';
@@ -31,8 +32,11 @@ abstract class MapState with _$MapState {
 
   const factory MapState({
     @Default(false) bool isPreferencesLoaded,
-    @Default(MapLayer.esriWorldImagery) MapLayer currentBaseLayer,
+    @Default(MapLayer.ortofoto) MapLayer currentBaseLayer,
     @Default(<MapLayerType>{}) Set<MapLayerType> activeOverlays,
+
+    /// What the map is used for; picks the layers ([MapMode]).
+    @Default(MapMode.pregled) MapMode mode,
     String? workerUrl,
     @Default(<MapLocation>[]) List<MapLocation> locations,
     @Default(<Parcel>[]) List<Parcel> parcels,
@@ -68,6 +72,10 @@ class MapNotifier extends Notifier<MapState> {
   // moves only once without writing state while a widget builds.
   int _takenFocusRequest = 0;
 
+  // What each mode showed when last used. The current mode's entry follows
+  // every layer change, so switching back restores it.
+  Map<MapMode, ModeLayers> _modeLayers = {};
+
   // Database watches. Once a load* call starts one, every write to that
   // table (from any screen) reaches the map without a manual reload.
   StreamSubscription<List<MapLocation>>? _locationsSub;
@@ -99,6 +107,7 @@ class MapNotifier extends Notifier<MapState> {
   // Getters - Layers
   MapLayer get currentBaseLayer => state.currentBaseLayer;
   Set<MapLayerType> get activeOverlays => state.activeOverlays;
+  MapMode get mode => state.mode;
   bool get isSlovenianBase => state.isSlovenianBase;
   String? get workerUrl => state.workerUrl;
 
@@ -125,7 +134,7 @@ class MapNotifier extends Notifier<MapState> {
       if (!ref.mounted) return;
 
       // Find the base layer from saved type
-      MapLayer baseLayer = MapLayer.esriWorldImagery;
+      MapLayer baseLayer = MapLayer.ortofoto;
       for (final layer in MapLayer.baseLayers) {
         if (layer.type == saved.baseLayer) {
           baseLayer = layer;
@@ -133,12 +142,14 @@ class MapNotifier extends Notifier<MapState> {
         }
       }
 
+      _modeLayers = {...saved.modeLayers};
       _center = LatLng(saved.latitude, saved.longitude);
       _zoom = saved.zoom;
       _rotation = saved.rotation;
       state = state.copyWith(
         currentBaseLayer: baseLayer,
-        activeOverlays: {...saved.overlays},
+        activeOverlays: {...saved.overlays, ...MapLayer.localOnly},
+        mode: saved.mode,
         workerUrl: saved.workerUrl,
         isPreferencesLoaded: true,
       );
@@ -165,7 +176,37 @@ class MapNotifier extends Notifier<MapState> {
   /// Switch base layer
   void setBaseLayer(MapLayer layer) {
     state = state.copyWith(currentBaseLayer: layer);
+    _rememberMode();
     unawaited(_savePreferences());
+  }
+
+  /// Shows [mode] with the layers it had when last used, or its defaults.
+  /// [croatian]: the Croatian UI, where defaults use Croatian layers.
+  void switchMode(MapMode mode, {bool croatian = false}) {
+    if (mode == state.mode) return;
+    _applyMode(mode, _modeLayers[mode] ?? mode.defaultsFor(croatian: croatian));
+  }
+
+  /// Puts the current mode back to its default layers.
+  void resetMode({bool croatian = false}) =>
+      _applyMode(state.mode, state.mode.defaultsFor(croatian: croatian));
+
+  void _applyMode(MapMode mode, ModeLayers layers) {
+    final base = MapMode.baseLayerOf(layers.base) ?? state.currentBaseLayer;
+    state = state.copyWith(
+      mode: mode,
+      currentBaseLayer: base,
+      activeOverlays: {...layers.overlays, ...MapLayer.localOnly},
+    );
+    _rememberMode();
+    unawaited(_savePreferences());
+  }
+
+  void _rememberMode() {
+    _modeLayers[state.mode] = (
+      base: state.currentBaseLayer.type,
+      overlays: {...state.activeOverlays},
+    );
   }
 
   /// Toggle an overlay layer
@@ -175,6 +216,8 @@ class MapNotifier extends Notifier<MapState> {
 
   /// Set overlay active state
   void setOverlayActive(MapLayerType type, bool active) {
+    // The local cadastre can't be turned off.
+    if (!active && MapLayer.localOnly.contains(type)) return;
     final overlays = {...state.activeOverlays};
     if (active) {
       overlays.add(type);
@@ -182,21 +225,22 @@ class MapNotifier extends Notifier<MapState> {
       overlays.remove(type);
     }
     state = state.copyWith(activeOverlays: overlays);
+    _rememberMode();
     unawaited(_savePreferences());
   }
 
   Future<void> _savePreferences() async {
-    await ref
-        .read(mapPreferencesServiceProvider)
-        .saveAll(
-          latitude: _center.latitude,
-          longitude: _center.longitude,
-          zoom: _zoom,
-          rotation: _rotation,
-          baseLayer: state.currentBaseLayer.type,
-          overlays: state.activeOverlays,
-          workerUrl: state.workerUrl,
-        );
+    final prefs = ref.read(mapPreferencesServiceProvider);
+    await prefs.saveModes(state.mode, _modeLayers);
+    await prefs.saveAll(
+      latitude: _center.latitude,
+      longitude: _center.longitude,
+      zoom: _zoom,
+      rotation: _rotation,
+      baseLayer: state.currentBaseLayer.type,
+      overlays: state.activeOverlays,
+      workerUrl: state.workerUrl,
+    );
   }
 
   /// Set worker URL

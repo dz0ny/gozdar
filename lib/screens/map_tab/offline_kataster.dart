@@ -179,6 +179,7 @@ extension _OfflineKataster on MapTabState {
   void _onCameraSettled(MapCamera camera) {
     _saveMapState();
     _visibleBounds = camera.visibleBounds;
+    unawaited(_syncBaseToCountry(camera.center));
     // Re-cull the Vlake overlay once movement settles.
     _refreshVlake();
     // Re-cull the offline kataster overlay once settled.

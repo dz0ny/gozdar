@@ -2611,6 +2611,12 @@ abstract class AppLocalizations {
   /// **'Posebno'**
   String get mapwCatPosebno;
 
+  /// No description provided for @mapwCatTeren.
+  ///
+  /// In sl, this message translates to:
+  /// **'Relief in vode'**
+  String get mapwCatTeren;
+
   /// No description provided for @mapwCatHrvatska.
   ///
   /// In sl, this message translates to:
@@ -2634,6 +2640,468 @@ abstract class AppLocalizations {
   /// In sl, this message translates to:
   /// **'Končaj navigacijo'**
   String get mapwEndNavigation;
+
+  /// No description provided for @mapModePregled.
+  ///
+  /// In sl, this message translates to:
+  /// **'Pregled'**
+  String get mapModePregled;
+
+  /// No description provided for @mapModeParcele.
+  ///
+  /// In sl, this message translates to:
+  /// **'Parcele'**
+  String get mapModeParcele;
+
+  /// No description provided for @mapModeTeren.
+  ///
+  /// In sl, this message translates to:
+  /// **'Teren'**
+  String get mapModeTeren;
+
+  /// No description provided for @mapModeVarstvo.
+  ///
+  /// In sl, this message translates to:
+  /// **'Varstvo in škode'**
+  String get mapModeVarstvo;
+
+  /// No description provided for @mapwTabPurpose.
+  ///
+  /// In sl, this message translates to:
+  /// **'Namen'**
+  String get mapwTabPurpose;
+
+  /// No description provided for @mapwModeBase.
+  ///
+  /// In sl, this message translates to:
+  /// **'Podlaga'**
+  String get mapwModeBase;
+
+  /// No description provided for @mapwModeOverlays.
+  ///
+  /// In sl, this message translates to:
+  /// **'Sloji'**
+  String get mapwModeOverlays;
+
+  /// No description provided for @mapwModeReset.
+  ///
+  /// In sl, this message translates to:
+  /// **'Ponastavi način'**
+  String get mapwModeReset;
+
+  /// No description provided for @mapwAllLayersHint.
+  ///
+  /// In sl, this message translates to:
+  /// **'Vsi sloji so pod zavihkoma Podlaga in Prekrivni sloji.'**
+  String get mapwAllLayersHint;
+
+  /// No description provided for @layerDescOpenStreetMap.
+  ///
+  /// In sl, this message translates to:
+  /// **'Ceste, kraji in poti'**
+  String get layerDescOpenStreetMap;
+
+  /// No description provided for @layerDescOpenTopoMap.
+  ///
+  /// In sl, this message translates to:
+  /// **'Relief s cestami in potmi'**
+  String get layerDescOpenTopoMap;
+
+  /// No description provided for @layerDescEsriWorldImagery.
+  ///
+  /// In sl, this message translates to:
+  /// **'Satelitski posnetek vsega sveta'**
+  String get layerDescEsriWorldImagery;
+
+  /// No description provided for @layerDescEsriTopoMap.
+  ///
+  /// In sl, this message translates to:
+  /// **'Svetovna topografska karta'**
+  String get layerDescEsriTopoMap;
+
+  /// No description provided for @layerDescOrtofoto.
+  ///
+  /// In sl, this message translates to:
+  /// **'Najnovejši letalski posnetek Slovenije'**
+  String get layerDescOrtofoto;
+
+  /// No description provided for @layerDescOrtofoto2023.
+  ///
+  /// In sl, this message translates to:
+  /// **'Letalski posnetek iz leta 2023'**
+  String get layerDescOrtofoto2023;
+
+  /// No description provided for @layerDescOrtofoto2022.
+  ///
+  /// In sl, this message translates to:
+  /// **'Letalski posnetek iz leta 2022'**
+  String get layerDescOrtofoto2022;
+
+  /// No description provided for @layerDescDofIr.
+  ///
+  /// In sl, this message translates to:
+  /// **'Infrardeči posnetek: zdravo drevje je rdeče'**
+  String get layerDescDofIr;
+
+  /// No description provided for @layerDescDmr.
+  ///
+  /// In sl, this message translates to:
+  /// **'Senčen relief terena'**
+  String get layerDescDmr;
+
+  /// No description provided for @layerDescKataster.
+  ///
+  /// In sl, this message translates to:
+  /// **'Meje parcel'**
+  String get layerDescKataster;
+
+  /// No description provided for @layerDescKatasterNazivi.
+  ///
+  /// In sl, this message translates to:
+  /// **'Meje in številke parcel'**
+  String get layerDescKatasterNazivi;
+
+  /// No description provided for @layerDescKatastrskObcine.
+  ///
+  /// In sl, this message translates to:
+  /// **'Meje katastrskih občin'**
+  String get layerDescKatastrskObcine;
+
+  /// No description provided for @layerDescObcine.
+  ///
+  /// In sl, this message translates to:
+  /// **'Meje občin'**
+  String get layerDescObcine;
+
+  /// No description provided for @layerDescUpravneEnote.
+  ///
+  /// In sl, this message translates to:
+  /// **'Meje upravnih enot'**
+  String get layerDescUpravneEnote;
+
+  /// No description provided for @layerDescStatisticneRegije.
+  ///
+  /// In sl, this message translates to:
+  /// **'Statistične regije'**
+  String get layerDescStatisticneRegije;
+
+  /// No description provided for @layerDescNaselja.
+  ///
+  /// In sl, this message translates to:
+  /// **'Območja naselij'**
+  String get layerDescNaselja;
+
+  /// No description provided for @layerDescHisnestevilke.
+  ///
+  /// In sl, this message translates to:
+  /// **'Hišne številke'**
+  String get layerDescHisnestevilke;
+
+  /// No description provided for @layerDescDrzavnaMeja.
+  ///
+  /// In sl, this message translates to:
+  /// **'Državna meja'**
+  String get layerDescDrzavnaMeja;
+
+  /// No description provided for @layerDescGozdneCeste.
+  ///
+  /// In sl, this message translates to:
+  /// **'Ceste za spravilo lesa'**
+  String get layerDescGozdneCeste;
+
+  /// No description provided for @layerDescGlavneCeste.
+  ///
+  /// In sl, this message translates to:
+  /// **'Državne in lokalne ceste'**
+  String get layerDescGlavneCeste;
+
+  /// No description provided for @layerDescZeleznice.
+  ///
+  /// In sl, this message translates to:
+  /// **'Železniške proge'**
+  String get layerDescZeleznice;
+
+  /// No description provided for @layerDescPlaninskePoti.
+  ///
+  /// In sl, this message translates to:
+  /// **'Označene planinske poti'**
+  String get layerDescPlaninskePoti;
+
+  /// No description provided for @layerDescSestoji.
+  ///
+  /// In sl, this message translates to:
+  /// **'Sestoji po razvojni fazi'**
+  String get layerDescSestoji;
+
+  /// No description provided for @layerDescOdsekiGozdni.
+  ///
+  /// In sl, this message translates to:
+  /// **'Gozdni odseki iz gozdnega načrta'**
+  String get layerDescOdsekiGozdni;
+
+  /// No description provided for @layerDescRevirji.
+  ///
+  /// In sl, this message translates to:
+  /// **'Območja revirnih gozdarjev'**
+  String get layerDescRevirji;
+
+  /// No description provided for @layerDescGozdnaMaska.
+  ///
+  /// In sl, this message translates to:
+  /// **'Kje je gozd'**
+  String get layerDescGozdnaMaska;
+
+  /// No description provided for @layerDescGge.
+  ///
+  /// In sl, this message translates to:
+  /// **'Gozdnogospodarske enote'**
+  String get layerDescGge;
+
+  /// No description provided for @layerDescGgo.
+  ///
+  /// In sl, this message translates to:
+  /// **'Gozdnogospodarska območja'**
+  String get layerDescGgo;
+
+  /// No description provided for @layerDescGozdniRezervati.
+  ///
+  /// In sl, this message translates to:
+  /// **'Gozd brez sečnje'**
+  String get layerDescGozdniRezervati;
+
+  /// No description provided for @layerDescVarovalniGozdovi.
+  ///
+  /// In sl, this message translates to:
+  /// **'Gozd, ki varuje pred plazovi in erozijo'**
+  String get layerDescVarovalniGozdovi;
+
+  /// No description provided for @layerDescNatura2000.
+  ///
+  /// In sl, this message translates to:
+  /// **'Varovana območja EU'**
+  String get layerDescNatura2000;
+
+  /// No description provided for @layerDescZavarovanaObmocja.
+  ///
+  /// In sl, this message translates to:
+  /// **'Narodni in krajinski parki'**
+  String get layerDescZavarovanaObmocja;
+
+  /// No description provided for @layerDescNaravneVrednote.
+  ///
+  /// In sl, this message translates to:
+  /// **'Naravne znamenitosti'**
+  String get layerDescNaravneVrednote;
+
+  /// No description provided for @layerDescEkoloskoObmocja.
+  ///
+  /// In sl, this message translates to:
+  /// **'Ekološko pomembna območja'**
+  String get layerDescEkoloskoObmocja;
+
+  /// No description provided for @layerDescKoridorji.
+  ///
+  /// In sl, this message translates to:
+  /// **'Poti prehoda živali'**
+  String get layerDescKoridorji;
+
+  /// No description provided for @layerDescEkocelice.
+  ///
+  /// In sl, this message translates to:
+  /// **'Otoki starega gozda'**
+  String get layerDescEkocelice;
+
+  /// No description provided for @layerDescHabitatnaDrevesa.
+  ///
+  /// In sl, this message translates to:
+  /// **'Drevesa, ki ostanejo za živali'**
+  String get layerDescHabitatnaDrevesa;
+
+  /// No description provided for @layerDescPozarnaOgrozenost.
+  ///
+  /// In sl, this message translates to:
+  /// **'Stopnja požarne ogroženosti'**
+  String get layerDescPozarnaOgrozenost;
+
+  /// No description provided for @layerDescGozdniPozari.
+  ///
+  /// In sl, this message translates to:
+  /// **'Pretekli gozdni požari'**
+  String get layerDescGozdniPozari;
+
+  /// No description provided for @layerDescProtipozarnePreseke.
+  ///
+  /// In sl, this message translates to:
+  /// **'Pasovi brez drevja proti požaru'**
+  String get layerDescProtipozarnePreseke;
+
+  /// No description provided for @layerDescVetrolom2017.
+  ///
+  /// In sl, this message translates to:
+  /// **'Škoda od vetra 2017'**
+  String get layerDescVetrolom2017;
+
+  /// No description provided for @layerDescVetrolom2018.
+  ///
+  /// In sl, this message translates to:
+  /// **'Škoda od vetra 2018'**
+  String get layerDescVetrolom2018;
+
+  /// No description provided for @layerDescZled2014.
+  ///
+  /// In sl, this message translates to:
+  /// **'Škoda od žleda 2014'**
+  String get layerDescZled2014;
+
+  /// No description provided for @layerDescPodlubniki.
+  ///
+  /// In sl, this message translates to:
+  /// **'Napad lubadarjev 2015–2019'**
+  String get layerDescPodlubniki;
+
+  /// No description provided for @layerDescKrcitve.
+  ///
+  /// In sl, this message translates to:
+  /// **'Krčitve gozda'**
+  String get layerDescKrcitve;
+
+  /// No description provided for @layerDescLesnaProizvodnja.
+  ///
+  /// In sl, this message translates to:
+  /// **'Pomen gozda za les'**
+  String get layerDescLesnaProizvodnja;
+
+  /// No description provided for @layerDescVarovalnaFunkcija.
+  ///
+  /// In sl, this message translates to:
+  /// **'Pomen gozda za varovanje tal'**
+  String get layerDescVarovalnaFunkcija;
+
+  /// No description provided for @layerDescRekreacija.
+  ///
+  /// In sl, this message translates to:
+  /// **'Pomen gozda za rekreacijo'**
+  String get layerDescRekreacija;
+
+  /// No description provided for @layerDescLovisca.
+  ///
+  /// In sl, this message translates to:
+  /// **'Meje lovišč'**
+  String get layerDescLovisca;
+
+  /// No description provided for @layerDescHrKataster.
+  ///
+  /// In sl, this message translates to:
+  /// **'Meje čestic na Hrvaškem'**
+  String get layerDescHrKataster;
+
+  /// No description provided for @layerDescHrKatasterNazivi.
+  ///
+  /// In sl, this message translates to:
+  /// **'Meje in številke čestic na Hrvaškem'**
+  String get layerDescHrKatasterNazivi;
+
+  /// No description provided for @layerDescHrKatastarskeOpcine.
+  ///
+  /// In sl, this message translates to:
+  /// **'Katastrske občine na Hrvaškem'**
+  String get layerDescHrKatastarskeOpcine;
+
+  /// No description provided for @layerDescHrDof2023.
+  ///
+  /// In sl, this message translates to:
+  /// **'Letalski posnetek Hrvaške 2023/24'**
+  String get layerDescHrDof2023;
+
+  /// No description provided for @layerDescHrDof2021.
+  ///
+  /// In sl, this message translates to:
+  /// **'Letalski posnetek Hrvaške 2021/22'**
+  String get layerDescHrDof2021;
+
+  /// No description provided for @layerDescHrDof2019.
+  ///
+  /// In sl, this message translates to:
+  /// **'Letalski posnetek Hrvaške 2019/20'**
+  String get layerDescHrDof2019;
+
+  /// No description provided for @layerDescDtk50.
+  ///
+  /// In sl, this message translates to:
+  /// **'Klasična karta s plastnicami in imeni'**
+  String get layerDescDtk50;
+
+  /// No description provided for @layerDescTtn.
+  ///
+  /// In sl, this message translates to:
+  /// **'Podroben načrt za ogled od blizu'**
+  String get layerDescTtn;
+
+  /// No description provided for @layerDescLidar.
+  ///
+  /// In sl, this message translates to:
+  /// **'Teren brez drevja: vlake, jarki, kolovozi'**
+  String get layerDescLidar;
+
+  /// No description provided for @layerDescPlastnice.
+  ///
+  /// In sl, this message translates to:
+  /// **'Črte enake nadmorske višine'**
+  String get layerDescPlastnice;
+
+  /// No description provided for @layerDescVode.
+  ///
+  /// In sl, this message translates to:
+  /// **'Potoki, reke in jezera'**
+  String get layerDescVode;
+
+  /// No description provided for @layerDescElektrovodi.
+  ///
+  /// In sl, this message translates to:
+  /// **'Daljnovodi nad terenom'**
+  String get layerDescElektrovodi;
+
+  /// No description provided for @layerDescZicnice.
+  ///
+  /// In sl, this message translates to:
+  /// **'Žičnice in tovorne žičnice'**
+  String get layerDescZicnice;
+
+  /// No description provided for @mapModeDescPregled.
+  ///
+  /// In sl, this message translates to:
+  /// **'Satelitski posnetek in meje parcel'**
+  String get mapModeDescPregled;
+
+  /// No description provided for @mapModeDescParcele.
+  ///
+  /// In sl, this message translates to:
+  /// **'Meje parcel iz naložene baze'**
+  String get mapModeDescParcele;
+
+  /// No description provided for @mapModeDescTeren.
+  ///
+  /// In sl, this message translates to:
+  /// **'Karta, relief, plastnice in vode'**
+  String get mapModeDescTeren;
+
+  /// No description provided for @mapModeDescVarstvo.
+  ///
+  /// In sl, this message translates to:
+  /// **'Varovana območja, požari in škode'**
+  String get mapModeDescVarstvo;
+
+  /// No description provided for @mapwMoreLayers.
+  ///
+  /// In sl, this message translates to:
+  /// **'Vsi sloji'**
+  String get mapwMoreLayers;
+
+  /// No description provided for @mapwCadastreAlwaysOn.
+  ///
+  /// In sl, this message translates to:
+  /// **'Meje in številke parcel · vedno prikazan'**
+  String get mapwCadastreAlwaysOn;
 
   /// No description provided for @parcelPointUnknown.
   ///

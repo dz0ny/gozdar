@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart';
@@ -410,6 +412,21 @@ class TileCacheService {
 
 /// Wraps the built-in tile cache so the dev toggle can disable it at runtime.
 /// When off, reads miss (network fetch) and writes are dropped.
+/// The blank 256 px PNG the worker returns for a tile a layer does not cover
+/// (EMPTY_TILE in worker/src/tiles.js).
+final Uint8List workerEmptyTile = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAABFUlEQVR42u3BMQEAAADCoPVP7WsIoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAeAMBPAAB2ClDBAAAAABJRU5ErkJggg==',
+);
+
+/// Whether [bytes] is the worker's blank tile.
+bool isWorkerEmptyTile(Uint8List bytes) {
+  if (bytes.length != workerEmptyTile.length) return false;
+  for (var i = 0; i < bytes.length; i++) {
+    if (bytes[i] != workerEmptyTile[i]) return false;
+  }
+  return true;
+}
+
 class _ToggleableCachingProvider implements MapCachingProvider {
   final MapCachingProvider Function() _delegate;
   _ToggleableCachingProvider(this._delegate);
@@ -418,9 +435,14 @@ class _ToggleableCachingProvider implements MapCachingProvider {
   bool get isSupported => _delegate().isSupported;
 
   @override
-  Future<CachedMapTile?> getTile(String url) {
-    if (!CacheSettings.instance.tileEnabled) return Future.value(null);
-    return _delegate().getTile(url);
+  Future<CachedMapTile?> getTile(String url) async {
+    if (!CacheSettings.instance.tileEnabled) return null;
+    final tile = await _delegate().getTile(url);
+    // The worker answers with a blank tile where a layer has nothing yet
+    // (below its first zoom, before a layer existed). Don't keep showing it
+    // for a year: fetch again, the layer may be served there now.
+    if (tile != null && isWorkerEmptyTile(tile.bytes)) return null;
+    return tile;
   }
 
   @override

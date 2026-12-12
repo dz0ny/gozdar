@@ -11,6 +11,25 @@ class RegionInfo {
   final List<List<LatLng>> rings;
   final double minLon, minLat, maxLon, maxLat;
 
+  /// Codes of the twelve Slovenian statistical regions; the file also
+  /// holds Croatian counties.
+  static const slovenianCodes = {
+    'ms',
+    'mb',
+    'sg',
+    'ce',
+    'za',
+    'kk',
+    'nm',
+    'lj',
+    'kr',
+    'po',
+    'ng',
+    'kp',
+  };
+
+  bool get isSlovenian => slovenianCodes.contains(code);
+
   const RegionInfo({
     required this.name,
     required this.code,

@@ -4,40 +4,101 @@ part of '../map_tab.dart';
 extension _LayersMenu on MapTabState {
   /// Switch base layer while preserving current position
   void _switchBaseLayer(MapLayer newLayer) {
-    final currentCenter = _mapController.camera.center;
-    final currentZoom = _mapController.camera.zoom;
-
-    // Clamp zoom to new layer's max zoom
-    final newZoom = currentZoom.clamp(7.0, MapLayer.appMaxZoom);
-
-    // Update provider
     ref.read(mapNotifierProvider.notifier).setBaseLayer(newLayer);
+    // Base maps are not drawn below zoom 7 (as before).
+    _zoomInFor(newLayer, atLeast: 7);
+  }
 
-    // Move to same position with adjusted zoom if needed, preserving rotation
-    if (newZoom != currentZoom) {
-      final currentRotation = _mapController.camera.rotation;
-      Future.microtask(() {
-        if (mounted) {
-          _mapController.moveAndRotate(currentCenter, newZoom, currentRotation);
-        }
-      });
-    }
+  /// The map shows Croatia, so modes and the selector use Croatian layers.
+  bool get _croatianUi =>
+      _isCroatiaAt(_mapController.camera.center) ??
+      context.l10n.localeName == 'hr';
+
+  /// Whether [point] is in Croatia (false: Slovenia or elsewhere); null
+  /// until the region boundaries are loaded.
+  bool? _isCroatiaAt(LatLng point) {
+    final regions = RegionLocator.instance;
+    if (!regions.isLoaded) return null;
+    final region = regions.regionForPoint(point);
+    if (region != null) return !region.isSlovenian;
+    return MapLayer.isCroatianPoint(point, inSlovenia: false);
+  }
+
+  /// When the view crosses the border, swaps a base map that draws nothing
+  /// in the new country for that country's one. Only on the crossing, so a
+  /// base picked by hand afterwards stays.
+  Future<void> _syncBaseToCountry(LatLng center) async {
+    await RegionLocator.instance.ensureLoaded();
+    if (!mounted) return;
+    final croatia = _isCroatiaAt(center);
+    if (croatia == null || croatia == _viewInCroatia) return;
+    _viewInCroatia = croatia;
+    final notifier = ref.read(mapNotifierProvider.notifier);
+    final other = MapLayer.counterpartIn(
+      notifier.currentBaseLayer,
+      croatia: croatia,
+    );
+    if (other != null) notifier.setBaseLayer(other);
+  }
+
+  /// Shows [mode] and returns the layers it shows now.
+  ModeLayers _switchMode(MapMode mode) {
+    final notifier = ref.read(mapNotifierProvider.notifier);
+    notifier.switchMode(mode, croatian: _croatianUi);
+    return _afterModeChange();
+  }
+
+  /// Puts the current mode back to its default layers.
+  ModeLayers _resetMode() {
+    ref.read(mapNotifierProvider.notifier).resetMode(croatian: _croatianUi);
+    return _afterModeChange();
+  }
+
+  ModeLayers _afterModeChange() {
+    final notifier = ref.read(mapNotifierProvider.notifier);
+    _zoomInFor(notifier.currentBaseLayer, atLeast: 7);
+    // The cadastre may have turned on or off without a map event.
+    _invalidateOfflineQueryCache();
+    _refreshOfflineParcels();
+    return (
+      base: notifier.currentBaseLayer.type,
+      overlays: {...notifier.activeOverlays},
+    );
+  }
+
+  /// Zooms in to the first zoom at which [layer] draws, so picking a layer
+  /// that has no tiles at the current zoom does not leave the map empty.
+  void _zoomInFor(MapLayer layer, {double atLeast = 0}) {
+    final camera = _mapController.camera;
+    final target = math.max(layer.firstTileZoom, atLeast);
+    if (camera.zoom >= target) return;
+    _camera.moveTo(camera.center, target, reduced: Motion.reduced(context));
   }
 
   /// Show layer selection bottom sheet
   Future<void> _showLayerSelector() async {
     final mapProvider = ref.read(mapNotifierProvider.notifier);
     final vlakeSettings = ref.read(vlakeSettingsProvider);
+    await RegionLocator.instance.ensureLoaded();
+    if (!mounted) return;
     await MapLayerSelector.show(
       context: context,
       currentBaseLayer: mapProvider.currentBaseLayer,
       activeOverlays: mapProvider.activeOverlays,
       workerUrl: mapProvider.workerUrl,
+      center: _mapController.camera.center,
+      croatianView: _croatianUi,
       onBaseLayerChanged: (layer) {
         _switchBaseLayer(layer);
       },
+      mode: mapProvider.mode,
+      onModeChanged: _switchMode,
+      onResetMode: _resetMode,
       onOverlayToggled: (type) {
         mapProvider.toggleOverlay(type);
+        if (mapProvider.activeOverlays.contains(type)) {
+          _zoomInFor(MapLayer.allLayers.firstWhere((l) => l.type == type));
+        }
         // Toggling the kataster layer doesn't fire a map event — sync the
         // offline overlay so it appears/disappears immediately.
         if (type == MapLayerType.kataster ||

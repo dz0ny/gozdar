@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 
@@ -15,6 +16,7 @@ class MapControls extends StatelessWidget {
   final MapLayer currentBaseLayer;
   final int locationsCount;
   final VoidCallback onLayerSelectorPressed;
+
   final VoidCallback onGpsPressed;
 
   final VoidCallback? onLocationsPressed;
@@ -35,6 +37,11 @@ class MapControls extends StatelessWidget {
     this.onLocationsPressed,
     this.hideBottomControls = false,
   });
+
+  void _zoomBy(double delta) {
+    final camera = mapController.camera;
+    mapController.move(camera.center, camera.zoom + delta);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +70,22 @@ class MapControls extends StatelessWidget {
                 tooltip: context.l10n.mapwSearchParcelByKo,
                 child: const Icon(Icons.search),
               ),
+              // Debug builds only: the simulator can't pinch from the
+              // keyboard, so zoom with buttons there.
+              if (kDebugMode) ...[
+                const SizedBox(height: 8),
+                FloatingActionButton.small(
+                  heroTag: 'map_debug_zoom_in',
+                  onPressed: () => _zoomBy(1),
+                  child: const Icon(Icons.add),
+                ),
+                const SizedBox(height: 8),
+                FloatingActionButton.small(
+                  heroTag: 'map_debug_zoom_out',
+                  onPressed: () => _zoomBy(-1),
+                  child: const Icon(Icons.remove),
+                ),
+              ],
             ],
           ),
         ),

@@ -70,10 +70,7 @@ class ParcelMapPreview extends StatelessWidget {
       baseLayer: resolvableBase,
       activeOverlays: activeOverlays,
       workerUrl: workerUrl,
-      excludeOverlays: const {
-        MapLayerType.kataster,
-        MapLayerType.katasterNazivi,
-      },
+      excludeOverlays: MapLayer.localOnly,
     );
     return renderer.getAllTileLayers();
   }

@@ -200,4 +200,77 @@ void main() {
       }
     });
   });
+
+  group('GURS IPI layers', () {
+    const ipi = [
+      MapLayer.dtk50,
+      MapLayer.ttn,
+      MapLayer.lidar,
+      MapLayer.plastnice,
+      MapLayer.vode,
+      MapLayer.elektrovodi,
+      MapLayer.zicnice,
+    ];
+
+    test('go through the worker under the slugs it serves', () {
+      final slugs = {for (final l in ipi) l.type: l.proxySlug};
+      expect(slugs, {
+        MapLayerType.dtk50: 'dtk-50',
+        MapLayerType.ttn: 'ttn',
+        MapLayerType.lidar: 'lidar',
+        MapLayerType.plastnice: 'plastnice',
+        MapLayerType.vode: 'vode',
+        MapLayerType.elektrovodi: 'elektrovodi',
+        MapLayerType.zicnice: 'zicnice',
+      });
+      for (final l in ipi) {
+        expect(l.isSlovenian, isTrue, reason: l.name);
+        expect(l.isDirectWms, isFalse, reason: l.name);
+      }
+    });
+
+    test('are listed as base layers or overlays', () {
+      expect(
+        MapLayer.baseLayers,
+        containsAll([MapLayer.dtk50, MapLayer.ttn, MapLayer.lidar]),
+      );
+      expect(MapLayer.overlaysByCategory[OverlayCategory.teren], [
+        MapLayer.plastnice,
+        MapLayer.vode,
+      ]);
+    });
+  });
+
+  test('firstTileZoom follows the worker', () {
+    expect(MapLayer.ortofoto.firstTileZoom, 8);
+    expect(MapLayer.dtk50.firstTileZoom, 8);
+    expect(MapLayer.ttn.firstTileZoom, 16);
+    expect(MapLayer.kataster.firstTileZoom, 15);
+    // Proxied without its own minZoom: the worker default.
+    expect(MapLayer.sestoji.firstTileZoom, MapLayer.proxyDefaultMinZoom);
+    expect(MapLayer.openStreetMap.firstTileZoom, 0);
+  });
+
+  test('every base has a counterpart that works across the border', () {
+    for (final base in MapLayer.baseLayers) {
+      for (final croatia in [true, false]) {
+        final other = MapLayer.counterpartIn(base, croatia: croatia);
+        final fits = croatia ? !base.isSlovenian : !base.isCroatian;
+        if (fits) {
+          expect(other, isNull, reason: '${base.name} croatia=$croatia');
+          continue;
+        }
+        expect(other, isNotNull, reason: base.name);
+        expect(croatia ? other!.isSlovenian : other!.isCroatian, isFalse);
+      }
+    }
+    expect(
+      MapLayer.counterpartIn(MapLayer.ortofoto, croatia: true),
+      MapLayer.hrDof2023,
+    );
+    expect(
+      MapLayer.counterpartIn(MapLayer.hrDof2023, croatia: false),
+      MapLayer.ortofoto,
+    );
+  });
 }

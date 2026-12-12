@@ -1,5 +1,9 @@
 import proj4 from 'proj4';
+import { decode as decodePng, encode as encodePng } from 'fast-png';
 import { LAYERS } from './layers.js';
+
+/** Lowest zoom the proxy serves when a layer sets no `minZoom`. */
+const DEFAULT_MIN_ZOOM = 15;
 
 const CACHE_VERSION = 'v4';
 
@@ -13,7 +17,10 @@ function emptyTileResponse() {
     status: 200,
     headers: {
       'Content-Type': 'image/png',
-      'Cache-Control': 'public, max-age=86400',
+      // Not stored by the edge cache: a layer that is empty at this zoom
+      // today may be served there later.
+      'Cache-Control': 'no-store',
+      'X-Empty-Tile': '1',
       'Access-Control-Allow-Origin': '*',
     },
   });
@@ -130,6 +137,27 @@ async function fetchUpstreamTile(layerConfig, bbox3794) {
 }
 
 /**
+ * Multiply the alpha of an RGBA PNG by [opacity], so a filled overlay lets
+ * the base map show through. Returns the input unchanged if it is not an
+ * 8-bit RGBA PNG.
+ */
+export function fadePng(buffer, opacity) {
+  try {
+    const png = decodePng(new Uint8Array(buffer));
+    if (png.channels !== 4 || png.depth !== 8) return buffer;
+    const data = png.data;
+    for (let i = 3; i < data.length; i += 4) {
+      data[i] = Math.round(data[i] * opacity);
+    }
+    const out = encodePng({ width: png.width, height: png.height, data, channels: 4, depth: 8 });
+    return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
+  } catch (e) {
+    console.error(`fadePng failed: ${e.message}`);
+    return buffer;
+  }
+}
+
+/**
  * Create response with proper headers
  */
 function createTileResponse(buffer, contentType, layerSlug, z, x, y) {
@@ -178,17 +206,19 @@ export async function handleTileRequest(c) {
     return c.json({ error: 'Invalid tile coordinates' }, 400);
   }
 
-  if (z < 15) {
-    return emptyTileResponse();
-  }
-
   const layerConfig = LAYERS[layerSlug];
   if (!layerConfig) {
+    if (z < DEFAULT_MIN_ZOOM) return emptyTileResponse();
     return c.json({ error: 'Layer not found' }, 404);
   }
 
+  if (z < (layerConfig.minZoom ?? DEFAULT_MIN_ZOOM)) {
+    return emptyTileResponse();
+  }
+
   // Check if this is a base layer (no R2 caching for base layers)
-  const isBaseLayer = ['ortofoto', 'ortofoto-2023', 'ortofoto-2022', 'dof-ir', 'dmr'].includes(layerSlug);
+  const isBaseLayer = layerConfig.base === true ||
+    ['ortofoto', 'ortofoto-2023', 'ortofoto-2022', 'dof-ir', 'dmr'].includes(layerSlug);
 
   // Calculate bounding boxes
   const bbox3857 = xyzToBbox(x, y, z);
@@ -259,13 +289,17 @@ export async function handleTileRequest(c) {
 
   try {
     const upstreamResponse = await fetchUpstreamTile(layerConfig, bbox3794);
-    const buffer = await upstreamResponse.arrayBuffer();
+    let buffer = await upstreamResponse.arrayBuffer();
     const contentType = upstreamResponse.headers.get('content-type') || layerConfig.format || 'image/jpeg';
 
     // Don't cache suspiciously small images (likely empty/error tiles)
     // Minimum realistic tile size is ~1800 bytes
     const MIN_TILE_SIZE = 1800;
     const shouldCache = buffer.byteLength >= MIN_TILE_SIZE;
+
+    if (layerConfig.opacity != null && layerConfig.opacity < 1 && contentType.includes('png')) {
+      buffer = fadePng(buffer, layerConfig.opacity);
+    }
 
     if (!shouldCache) {
       console.log(`Skipping cache for small tile: ${buffer.byteLength} bytes`);

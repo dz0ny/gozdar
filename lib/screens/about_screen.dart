@@ -1148,7 +1148,7 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
             const Divider(height: 24),
             _buildMapSourceItem(
               context,
-              'Topo LIDAR + OSM',
+              'Turistična karta (Mapy.cz)',
               context.l10n.aboutSrcTopoDesc,
               'https://mapy.cz',
               Icons.terrain,

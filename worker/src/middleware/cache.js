@@ -34,7 +34,8 @@ export const cache = () => {
     // Cache only valid image responses (not XML errors or small tiles)
     const contentType = c.res?.headers?.get('content-type') ?? '';
     const isImage = contentType.startsWith('image/');
-    if (c.res && c.res.ok && c.res.status < 400 && isImage) {
+    const isEmptyTile = c.res?.headers?.get('x-empty-tile') === '1';
+    if (c.res && c.res.ok && c.res.status < 400 && isImage && !isEmptyTile) {
       c.executionCtx.waitUntil(cache.put(cacheKey, c.res.clone()));
     }
   };

@@ -69,12 +69,31 @@ class MapLayerRenderer {
   /// (Slovenian, no worker URL) is left out; the partner only fetches tiles
   /// over its own country.
   List<TileLayer> buildBaseTileLayers() => [
+    // A base that starts at a closer zoom than the map allows (Slovenian
+    // maps from 8, TTN from 16) would leave the map grey when zoomed out:
+    // show the world imagery until it starts.
+    if (baseLayer.firstTileZoom > mapMinZoom)
+      _fallbackBelow(baseLayer.firstTileZoom),
     for (final layer in MapLayer.stackFor(baseLayer))
       if (layer == baseLayer)
         buildTileLayerForLayer(layer)
       else if (layer.resolveUrlTemplate(workerUrl) != null)
         buildTileLayerForLayer(layer, tileBounds: layer.orthoCoverage),
   ];
+
+  /// The farthest the map zooms out (MapOptions.minZoom in map_tab.dart).
+  static const double mapMinZoom = 7;
+
+  TileLayer _fallbackBelow(double zoom) {
+    const world = MapLayer.esriWorldImagery;
+    return TileLayer(
+      urlTemplate: world.urlTemplate,
+      maxZoom: zoom,
+      maxNativeZoom: world.nativeMaxZoom,
+      tileProvider: TileCacheService().getTileProviderFor(world),
+      userAgentPackageName: 'dev.dz0ny.gozdar',
+    );
+  }
 
   /// Get all tile layers (base + overlays).
   List<TileLayer> getAllTileLayers() {

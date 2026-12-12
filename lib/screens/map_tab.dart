@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/map_location.dart';
 import '../models/map_layer.dart';
+import '../models/map_mode.dart';
 import '../models/parcel.dart';
 import '../models/navigation_target.dart';
 import '../services/database_service.dart';
@@ -170,6 +171,10 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
   /// Settles moves that end without a [MapEventMoveEnd]: the app's own camera
   /// moves (search result, "show on map"), flings and double-tap zooms.
   Timer? _cameraSettleDebounce;
+
+  /// Country the view was in at the last settle (true: Croatia), for
+  /// switching the base map at the border; null before the first.
+  bool? _viewInCroatia;
 
   /// Prebuilt Vlake polylines, rebuilt in [_refreshVlake] rather than in
   /// [build] so a plain rebuild doesn't re-scan ~78k line bounding boxes.
@@ -767,10 +772,7 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
       baseLayer: mapProvider.currentBaseLayer,
       activeOverlays: mapProvider.activeOverlays,
       workerUrl: mapProvider.workerUrl,
-      excludeOverlays: const {
-        MapLayerType.kataster,
-        MapLayerType.katasterNazivi,
-      },
+      excludeOverlays: MapLayer.localOnly,
     );
 
     // Show loading indicator while preferences are loading
@@ -813,7 +815,7 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
                 initialCenter: mapProvider.center,
                 initialZoom: mapProvider.zoom,
                 initialRotation: mapProvider.rotation,
-                minZoom: 7.0,
+                minZoom: MapLayerRenderer.mapMinZoom,
                 maxZoom: MapLayer.appMaxZoom,
                 // Move to saved position when map is ready
                 onMapReady: () {
