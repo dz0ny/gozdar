@@ -38,8 +38,9 @@ test('every GURS IPI layer sends only parameters the service allows', async () =
   for (const [slug, layer] of ipi) {
     let url;
     globalThis.fetch = async (u) => { url = new URL(u); return new Response(new Uint8Array(4000), { headers: { 'content-type': 'image/jpeg' } }); };
-    // Zoom 16 tile over Bled.
-    const res = await handleTileRequest(ctx(slug, 16, 35336, 23244));
+    // A tile over Bled, at zoom 16 or the layer's own first zoom.
+    const k = 2 ** Math.max(0, (layer.minZoom ?? 16) - 16);
+    const res = await handleTileRequest(ctx(slug, 16 + Math.log2(k), 35336 * k, 23244 * k));
     assert.equal(res.status, 200, slug);
     for (const key of url.searchParams.keys()) assert.ok(allowed.has(key), `${slug}: ${key}`);
     assert.equal(url.searchParams.get('LAYERS'), layer.layers);
@@ -58,6 +59,15 @@ test('a layer is served from its own minZoom', async () => {
   assert.equal(calls, 2);
   const res = await handleTileRequest(ctx('kataster', 10, 552, 363));
   assert.equal(calls, 2);
+  assert.equal(res.headers.get('content-type'), 'image/png');
+  assert.equal(res.headers.get('x-empty-tile'), '1');
+});
+
+test('a WMS error from upstream becomes an empty tile', async () => {
+  const xml = '<ServiceExceptionReport><ServiceException code="LayerNotDefined"/></ServiceExceptionReport>';
+  globalThis.fetch = async () => new Response(xml, { headers: { 'content-type': 'application/vnd.ogc.se_xml;charset=UTF-8' } });
+  const res = await handleTileRequest(ctx('sestoji', 16, 35336, 23244));
+  assert.equal(res.status, 200);
   assert.equal(res.headers.get('content-type'), 'image/png');
   assert.equal(res.headers.get('x-empty-tile'), '1');
 });

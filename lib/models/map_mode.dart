@@ -16,6 +16,7 @@ enum MapMode {
       MapLayerType.kataster,
       MapLayerType.katasterNazivi,
       MapLayerType.plastnice,
+      MapLayerType.glavneCeste,
     },
     bases: [
       MapLayer.ortofoto,
@@ -28,6 +29,7 @@ enum MapMode {
       MapLayer.kataster,
       MapLayer.katasterNazivi,
       MapLayer.plastnice,
+      MapLayer.glavneCeste,
       MapLayer.naselja,
       MapLayer.obcine,
       MapLayer.drzavnaMeja,
@@ -38,7 +40,7 @@ enum MapMode {
   parcele(
     defaultBase: MapLayerType.ortofoto,
     // One boundary layer: more of them draw the same lines in other colours.
-    defaultOverlays: {MapLayerType.katasterNazivi},
+    defaultOverlays: {MapLayerType.kataster, MapLayerType.katasterNazivi},
     bases: [
       MapLayer.ortofoto,
       MapLayer.ortofoto2023,
@@ -47,8 +49,8 @@ enum MapMode {
       MapLayer.hrDof2023,
     ],
     overlays: [
-      MapLayer.katasterNazivi,
       MapLayer.kataster,
+      MapLayer.katasterNazivi,
       MapLayer.katastrskObcine,
       MapLayer.hisnestevilke,
       MapLayer.hrKatasterNazivi,
@@ -58,7 +60,12 @@ enum MapMode {
   ),
   teren(
     defaultBase: MapLayerType.dtk50,
-    defaultOverlays: {MapLayerType.plastnice, MapLayerType.gozdneCeste},
+    defaultOverlays: {
+      MapLayerType.kataster,
+      MapLayerType.katasterNazivi,
+      MapLayerType.plastnice,
+      MapLayerType.gozdneCeste,
+    },
     bases: [
       MapLayer.dtk50,
       MapLayer.ttn,
@@ -68,18 +75,21 @@ enum MapMode {
       MapLayer.esriTopoMap,
     ],
     overlays: [
+      MapLayer.kataster,
+      MapLayer.katasterNazivi,
       MapLayer.plastnice,
       MapLayer.vode,
       MapLayer.gozdneCeste,
       MapLayer.planinskePoti,
       MapLayer.elektrovodi,
       MapLayer.zicnice,
-      MapLayer.kataster,
     ],
   ),
   varstvo(
     defaultBase: MapLayerType.ortofoto,
     defaultOverlays: {
+      MapLayerType.kataster,
+      MapLayerType.katasterNazivi,
       MapLayerType.natura2000,
       MapLayerType.varovalniGozdovi,
       MapLayerType.gozdniRezervati,
@@ -91,6 +101,8 @@ enum MapMode {
       MapLayer.dtk50,
     ],
     overlays: [
+      MapLayer.kataster,
+      MapLayer.katasterNazivi,
       MapLayer.natura2000,
       MapLayer.varovalniGozdovi,
       MapLayer.gozdniRezervati,

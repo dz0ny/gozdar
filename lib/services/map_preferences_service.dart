@@ -17,6 +17,9 @@ class MapPreferencesService {
   static const String _keyMode = 'map_mode';
   static const String _keyModeLayers = 'map_mode_layers_v2';
 
+  /// Set once roads were added to a Pregled saved before they were in it.
+  static const String _keyRoadsInPregled = 'map_roads_in_pregled';
+
   // Default proxy URL
   static const String defaultWorkerUrl =
       'https://gozdar-proxy.dz0ny.workers.dev';
@@ -100,6 +103,16 @@ class MapPreferencesService {
     } catch (_) {
       return {};
     }
+  }
+
+  /// Turns roads on in a saved Pregled.
+  static void addRoadsToPregled(Map<MapMode, ModeLayers> layers) {
+    final pregled = layers[MapMode.pregled];
+    if (pregled == null) return;
+    layers[MapMode.pregled] = (
+      base: pregled.base,
+      overlays: {...pregled.overlays, MapLayerType.glavneCeste},
+    );
   }
 
   static MapLayerType? _layerType(Object? name) {
@@ -255,6 +268,13 @@ class MapPreferencesService {
     final modeLayers = decodeModeLayers(prefs.getString(_keyModeLayers));
     if (savedMode == null) {
       modeLayers[MapMode.pregled] = (base: baseLayer, overlays: {...overlays});
+    }
+    // Roads joined Pregled later: show them once in a Pregled saved before;
+    // turning them off afterwards sticks.
+    if (prefs.getBool(_keyRoadsInPregled) != true) {
+      addRoadsToPregled(modeLayers);
+      if (mode == MapMode.pregled) overlays.add(MapLayerType.glavneCeste);
+      await prefs.setBool(_keyRoadsInPregled, true);
     }
 
     return MapState(

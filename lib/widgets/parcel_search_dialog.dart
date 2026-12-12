@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../services/road_service.dart';
 import '../services/address_lookup_service.dart';
 import '../services/auction_service.dart';
 import '../services/cadastral_service.dart';
@@ -29,6 +30,10 @@ class ParcelSearchDialog extends StatefulWidget {
   /// Called with the tapped house number; the sheet is closed by then.
   final void Function(AddressHit)? onAddressFound;
 
+  /// Called with a road number typed as "JP 720041"; the sheet is closed
+  /// by then.
+  final void Function(String number)? onRoadFound;
+
   /// Saves the parcel to My parcels without closing the sheet, so several
   /// can be added in a row. Completes with false when it was already saved.
   final Future<bool> Function(WfsParcel)? onQuickAdd;
@@ -42,6 +47,7 @@ class ParcelSearchDialog extends StatefulWidget {
     required this.mapController,
     required this.onParcelFound,
     this.onAddressFound,
+    this.onRoadFound,
     this.onQuickAdd,
     this.center,
   });
@@ -61,6 +67,7 @@ class ParcelSearchDialog extends StatefulWidget {
     required MapController mapController,
     required Function(WfsParcel) onParcelFound,
     void Function(AddressHit)? onAddressFound,
+    void Function(String number)? onRoadFound,
     Future<bool> Function(WfsParcel)? onQuickAdd,
     LatLng? center,
   }) {
@@ -85,6 +92,7 @@ class ParcelSearchDialog extends StatefulWidget {
         mapController: mapController,
         onParcelFound: onParcelFound,
         onAddressFound: onAddressFound,
+        onRoadFound: onRoadFound,
         onQuickAdd: onQuickAdd,
         center: center,
       ),
@@ -352,6 +360,11 @@ class _ParcelSearchDialogState extends State<ParcelSearchDialog> {
   void _submit() {
     // The auctions tab filters as you type; there is nothing to submit.
     if (_locatingKey != null || _auctions) return;
+    final road = _roadNumber;
+    if (road != null) {
+      _openRoad(road);
+      return;
+    }
     final rows = _controller.suggestions;
     if (rows.isEmpty) return;
     final target = rows.firstWhere(
@@ -640,7 +653,36 @@ class _ParcelSearchDialogState extends State<ParcelSearchDialog> {
     );
   }
 
+  /// The road number typed into the field ("JP 720041"), when roads can be
+  /// opened from here.
+  String? get _roadNumber => widget.onRoadFound == null
+      ? null
+      : RoadService.numberInQuery(_controller.text.text);
+
+  void _openRoad(String number) {
+    Navigator.of(context).pop();
+    widget.onRoadFound?.call(number);
+  }
+
+  Widget _roadTile(BuildContext context, String number) {
+    final cs = Theme.of(context).colorScheme;
+    return ListTile(
+      leading: Icon(Icons.add_road, color: cs.primary),
+      title: Text(context.l10n.roadSearchRow(number)),
+      subtitle: Text(context.l10n.roadSearchRowHint),
+      trailing: Icon(Icons.my_location, color: cs.onSurfaceVariant),
+      onTap: () => _openRoad(number),
+    );
+  }
+
   Widget _body(BuildContext context) {
+    final road = _roadNumber;
+    if (road != null) {
+      return ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        children: [_roadTile(context, road)],
+      );
+    }
     final rows = _controller.suggestions;
     final parsed = ParsedParcelQuery.parse(_controller.text.text);
     final needsKo =

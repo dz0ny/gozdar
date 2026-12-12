@@ -116,30 +116,23 @@ void main() {
         'map_base_layer': 'dofIr',
         'map_overlays': ['sestoji'],
       });
+      // Its layers, plus the roads Pregled gained since.
+      final kept = {MapLayerType.sestoji, MapLayerType.glavneCeste};
       expect(notifier.mode, MapMode.pregled);
       expect(notifier.currentBaseLayer, MapLayer.dofIr);
-      expect(notifier.activeOverlays, {
-        MapLayerType.sestoji,
-        ...MapLayer.localOnly,
-      });
+      expect(notifier.activeOverlays, kept);
 
       notifier.switchMode(MapMode.teren);
       notifier.switchMode(MapMode.pregled);
       expect(notifier.currentBaseLayer, MapLayer.dofIr);
-      expect(notifier.activeOverlays, {
-        MapLayerType.sestoji,
-        ...MapLayer.localOnly,
-      });
+      expect(notifier.activeOverlays, kept);
     });
 
     test('a mode remembers changes and reset restores defaults', () async {
       final notifier = await open({});
       notifier.switchMode(MapMode.teren);
       expect(notifier.currentBaseLayer, MapLayer.dtk50);
-      expect(notifier.activeOverlays, {
-        ...MapMode.teren.defaultOverlays,
-        ...MapLayer.localOnly,
-      });
+      expect(notifier.activeOverlays, MapMode.teren.defaultOverlays);
 
       notifier.setBaseLayer(MapLayer.lidar);
       notifier.setOverlayActive(MapLayerType.vode, true);
@@ -152,18 +145,26 @@ void main() {
 
       notifier.resetMode();
       expect(notifier.currentBaseLayer, MapLayer.dtk50);
-      expect(notifier.activeOverlays, {
-        ...MapMode.teren.defaultOverlays,
-        ...MapLayer.localOnly,
-      });
+      expect(notifier.activeOverlays, MapMode.teren.defaultOverlays);
     });
 
-    test('the local cadastre stays on', () async {
+    test('the cadastre is on by default and can be turned off', () async {
       final notifier = await open({});
+      for (final mode in MapMode.values) {
+        expect(
+          mode.defaultOverlays,
+          containsAll(MapLayer.localOnly),
+          reason: '$mode',
+        );
+      }
+      expect(notifier.activeOverlays, containsAll(MapLayer.localOnly));
       notifier.setOverlayActive(MapLayerType.kataster, false);
       notifier.toggleOverlay(MapLayerType.katasterNazivi);
-      notifier.switchMode(MapMode.teren);
-      expect(notifier.activeOverlays, containsAll(MapLayer.localOnly));
+      expect(notifier.activeOverlays, isNot(contains(MapLayerType.kataster)));
+      expect(
+        notifier.activeOverlays,
+        isNot(contains(MapLayerType.katasterNazivi)),
+      );
     });
 
     test('mode and its layers are restored after a restart', () async {

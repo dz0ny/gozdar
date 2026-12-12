@@ -1643,13 +1643,13 @@ class AppLocalizationsSl extends AppLocalizations {
   String get layerDescHisnestevilke => 'Hišne številke';
 
   @override
-  String get layerDescDrzavnaMeja => 'Državna meja';
+  String get layerDescDrzavnaMeja => 'Osenči vse onkraj meje';
 
   @override
   String get layerDescGozdneCeste => 'Ceste za spravilo lesa';
 
   @override
-  String get layerDescGlavneCeste => 'Državne in lokalne ceste';
+  String get layerDescGlavneCeste => 'Vse javne ceste in poti z oznakami';
 
   @override
   String get layerDescZeleznice => 'Železniške proge';
@@ -1667,7 +1667,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get layerDescRevirji => 'Območja revirnih gozdarjev';
 
   @override
-  String get layerDescGozdnaMaska => 'Kje je gozd';
+  String get layerDescGozdnaMaska => 'Kje je gozd in kako visoko je drevje';
 
   @override
   String get layerDescGge => 'Gozdnogospodarske enote';
@@ -1795,6 +1795,56 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get mapwCadastreAlwaysOn => 'Meje in številke parcel · vedno prikazan';
+
+  @override
+  String get mapwMenuRoad => 'Cesta';
+
+  @override
+  String get roadSearching => 'Iščem cesto…';
+
+  @override
+  String get roadNoneHere => 'Tu ni javne ceste';
+
+  @override
+  String roadNotFound(String number) {
+    return 'Ceste $number ni v registru';
+  }
+
+  @override
+  String get roadLookupFailed => 'Podatkov o cesti ni bilo mogoče dobiti';
+
+  @override
+  String get roadLength => 'Dolžina';
+
+  @override
+  String roadSections(String count) {
+    return 'odsekov: $count';
+  }
+
+  @override
+  String get roadManager => 'Upravljavec';
+
+  @override
+  String get roadSource => 'Vir';
+
+  @override
+  String roadSearchRow(String number) {
+    return 'Podatki o cesti $number';
+  }
+
+  @override
+  String get roadSearchRowHint => 'Kategorija, dolžina, upravljavec';
+
+  @override
+  String roadNumber(String number) {
+    return 'Številka $number';
+  }
+
+  @override
+  String get roadRegister => 'Zbirni kataster javne infrastrukture (GURS)';
+
+  @override
+  String get roadRegion => 'Gozdnogospodarsko območje';
 
   @override
   String get parcelPointUnknown => 'Točka ?';

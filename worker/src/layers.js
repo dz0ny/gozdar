@@ -4,6 +4,7 @@ const GEOSERVER = 'https://prostor.zgs.gov.si/geoserver/wms';
 const GURS_KN = 'https://ipi.eprostor.gov.si/wms-si-gurs-kn/wms';
 const GURS_DTS = 'https://ipi.eprostor.gov.si/wms-si-gurs-dts/wms';
 const GURS_DTM = 'https://ipi.eprostor.gov.si/wms-si-gurs-dtm/wms';
+const GURS_KGI = 'https://ipi.eprostor.gov.si/wms-si-gurs-kgi/wms';
 // const GEOWEBCACHE = 'https://prostor.zgs.gov.si/geowebcache/service/wms'; // Not used to allow on-the-fly rendering
 
 // Base layers (mutually exclusive)
@@ -36,7 +37,7 @@ export const OVERLAY_LAYERS = {
   },
   'Infrastruktura': {
     'gozdne-ceste': { name: 'Gozdne ceste' },
-    'glavne-ceste': { name: 'Glavne ceste' },
+    'glavne-ceste': { name: 'Ceste' },
     'zeleznice': { name: 'Zeleznice' },
     'planinske-poti': { name: 'Planinske poti' },
     'elektrovodi': { name: 'Elektrovodi' },
@@ -183,6 +184,7 @@ export const LAYERS = {
     layers: 'SI.GURS.DTM:TN_ZICNICE_L',
     format: 'image/png',
     transparent: true,
+    // The service draws it only this close.
     minZoom: 16,
   },
   // ============ ADMINISTRATIVE ============
@@ -202,57 +204,71 @@ export const LAYERS = {
   },
   'katastrske-obcine': {
     baseUrl: GEOSERVER,
-    layers: 'pregledovalnik:KN_KATASTRSKE_OBCINE',
+    layers: 'pregledovalnik:kn_katastrske_obcine',
     format: 'image/png',
     transparent: true,
   },
   'katastrsk-obcine': {
     baseUrl: GEOSERVER,
-    layers: 'pregledovalnik:KN_KATASTRSKE_OBCINE',
+    layers: 'pregledovalnik:kn_katastrske_obcine',
     format: 'image/png',
     transparent: true,
   },
   'obcine': {
     baseUrl: GEOSERVER,
-    layers: 'pregledovalnik:NEP_RPE_OBCINE',
+    layers: 'pregledovalnik:rpe_obcine',
     format: 'image/png',
     transparent: true,
   },
   'upravne-enote': {
     baseUrl: GEOSERVER,
-    layers: 'pregledovalnik:NEP_RPE_UPRAVNE_ENOTE',
+    layers: 'pregledovalnik:rpe_upravne_enote',
     format: 'image/png',
     transparent: true,
   },
   'statisticne-regije': {
     baseUrl: GEOSERVER,
-    layers: 'pregledovalnik:NEP_RPE_STATISTICNE_REGIJE',
+    layers: 'pregledovalnik:rpe_statisticne_regije',
     format: 'image/png',
     transparent: true,
   },
   'naselja': {
     baseUrl: GEOSERVER,
-    layers: 'pregledovalnik:NEP_RPE_NASELJA',
+    layers: 'pregledovalnik:rpe_naselja',
     format: 'image/png',
     transparent: true,
   },
   'hisne-stevilke': {
-    baseUrl: GEOSERVER,
-    layers: 'pregledovalnik:NEP_HISNE_STEVILKE',
+    baseUrl: GURS_KN,
+    layers: 'SI.GURS.KN:HISNE_STEVILKE',
     format: 'image/png',
     transparent: true,
+    // The service draws it only this close.
+    minZoom: 17,
+    // New source: keep its tiles apart from the old ones in R2.
+    rev: 2,
   },
   'hisnestevilke': {
-    baseUrl: GEOSERVER,
-    layers: 'pregledovalnik:NEP_HISNE_STEVILKE',
+    baseUrl: GURS_KN,
+    layers: 'SI.GURS.KN:HISNE_STEVILKE',
     format: 'image/png',
     transparent: true,
+    // The service draws it only this close.
+    minZoom: 17,
+    // New source: keep its tiles apart from the old ones in R2.
+    rev: 2,
   },
   'drzavna-meja': {
+    // ZGS has no border line any more: its Slovenia mask is white outside
+    // the country, so faded it shades everything across the border.
     baseUrl: GEOSERVER,
-    layers: 'pregledovalnik:drzavna_meja',
+    layers: 'pregledovalnik:maska_slo',
     format: 'image/png',
     transparent: true,
+    minZoom: 8,
+    opacity: 0.45,
+    // New source: keep its tiles apart from the old ones in R2.
+    rev: 2,
   },
 
   // ============ INFRASTRUCTURE ============
@@ -264,22 +280,33 @@ export const LAYERS = {
     transparent: true,
   },
   'glavne-ceste': {
-    baseUrl: GEOSERVER,
-    layers: 'pregledovalnik:KGI_LINIJE_CESTE_G',
+    // Public roads from the infrastructure cadastre: every category down
+    // to javne poti, the same data /api/roads describes.
+    baseUrl: GURS_KGI,
+    layers: 'SI.GURS.KGI:LINIJE_CESTE_G',
     format: 'image/png',
     transparent: true,
+    minZoom: 13,
+    // New source: keep its tiles apart from the old ones in R2.
+    rev: 2,
   },
   'zeleznice': {
-    baseUrl: GEOSERVER,
-    layers: 'pregledovalnik:LINIJE_ZELEZNICE_G',
+    baseUrl: GURS_DTM,
+    layers: 'SI.GURS.DTM:TN_ZELEZNICE_L',
     format: 'image/png',
     transparent: true,
+    // The service draws it only this close.
+    minZoom: 16,
+    // New source: keep its tiles apart from the old ones in R2.
+    rev: 2,
   },
   'planinske-poti': {
     baseUrl: GEOSERVER,
-    layers: 'pregledovalnik:KGI_LINIJE_PLANINSKE_POTI_G',
+    layers: 'pregledovalnik:gji_poti',
     format: 'image/png',
     transparent: true,
+    // New source: keep its tiles apart from the old ones in R2.
+    rev: 2,
   },
 
   // ============ FOREST MANAGEMENT ============
@@ -309,9 +336,11 @@ export const LAYERS = {
   },
   'gozdna-maska': {
     baseUrl: GEOSERVER,
-    layers: 'pregledovalnik:gozdna_maska',
+    layers: 'pregledovalnik:DMK_2023_2025',
     format: 'image/png',
     transparent: true,
+    // New source: keep its tiles apart from the old ones in R2.
+    rev: 2,
   },
   'gge': {
     baseUrl: GEOSERVER,
@@ -347,19 +376,19 @@ export const LAYERS = {
   },
   'zavarovana-obmocja': {
     baseUrl: GEOSERVER,
-    layers: 'pregledovalnik:zavarovana_obmocja_poligoni',
+    layers: 'pregledovalnik:nv_zavarovana_obmocja_poligoni',
     format: 'image/png',
     transparent: true,
   },
   'naravne-vrednote': {
     baseUrl: GEOSERVER,
-    layers: 'pregledovalnik:naravne_vrednote_poligoni',
+    layers: 'pregledovalnik:nv_naravne_vrednote_poligoni',
     format: 'image/png',
     transparent: true,
   },
   'ekolosko-obmocja': {
     baseUrl: GEOSERVER,
-    layers: 'pregledovalnik:epo_poligoni',
+    layers: 'pregledovalnik:nv_epo_poligoni',
     format: 'image/png',
     transparent: true,
   },

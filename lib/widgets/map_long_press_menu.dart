@@ -71,6 +71,9 @@ class MapLongPressMenu extends StatefulWidget {
   /// Navigate (compass) straight to the long-pressed point.
   final VoidCallback onNavigate;
 
+  /// Details of the public road under the press; null hides the tile.
+  final VoidCallback? onRoad;
+
   /// Start a distance / area measurement from the long-press menu.
   final VoidCallback onMeasureDistance;
   final VoidCallback onMeasureArea;
@@ -102,6 +105,7 @@ class MapLongPressMenu extends StatefulWidget {
     this.parcelPublicCategory,
     this.parcelSecnjaCount = 0,
     required this.onNavigate,
+    this.onRoad,
     required this.onMeasureDistance,
     required this.onMeasureArea,
     required this.mejnikiAvailable,
@@ -140,6 +144,7 @@ class MapLongPressMenu extends StatefulWidget {
     PublicOwnerCategory? parcelPublicCategory,
     int parcelSecnjaCount = 0,
     required VoidCallback onNavigate,
+    VoidCallback? onRoad,
     required VoidCallback onMeasureDistance,
     required VoidCallback onMeasureArea,
     required bool mejnikiAvailable,
@@ -175,6 +180,7 @@ class MapLongPressMenu extends StatefulWidget {
           parcelPublicCategory: parcelPublicCategory,
           parcelSecnjaCount: parcelSecnjaCount,
           onNavigate: onNavigate,
+          onRoad: onRoad,
           onMeasureDistance: onMeasureDistance,
           onMeasureArea: onMeasureArea,
           mejnikiAvailable: mejnikiAvailable,
@@ -305,6 +311,13 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
         color: _neutral,
         onTap: widget.onNavigate,
       ),
+      if (widget.onRoad != null)
+        _action(
+          icon: Icons.add_road,
+          label: context.l10n.mapwMenuRoad,
+          color: _neutral,
+          onTap: widget.onRoad!,
+        ),
       if (widget.existingParcel != null)
         _action(
           icon: Icons.visibility,

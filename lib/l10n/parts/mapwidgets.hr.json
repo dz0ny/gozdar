@@ -187,15 +187,15 @@
   "layerDescStatisticneRegije": "Statističke regije",
   "layerDescNaselja": "Područja naselja",
   "layerDescHisnestevilke": "Kućni brojevi",
-  "layerDescDrzavnaMeja": "Državna granica",
+  "layerDescDrzavnaMeja": "Zasjenča sve preko granice",
   "layerDescGozdneCeste": "Ceste za izvoz drva",
-  "layerDescGlavneCeste": "Državne i lokalne ceste",
+  "layerDescGlavneCeste": "Sve javne ceste i putovi s oznakama",
   "layerDescZeleznice": "Željezničke pruge",
   "layerDescPlaninskePoti": "Označene planinarske staze",
   "layerDescSestoji": "Sastojine po razvojnoj fazi",
   "layerDescOdsekiGozdni": "Šumski odjeli iz plana",
   "layerDescRevirji": "Područja revirnih lugara",
-  "layerDescGozdnaMaska": "Gdje je šuma",
+  "layerDescGozdnaMaska": "Gdje je šuma i koliko je visoko drveće",
   "layerDescGge": "Gospodarske jedinice",
   "layerDescGgo": "Gospodarska područja",
   "layerDescGozdniRezervati": "Šuma bez sječe",
@@ -237,5 +237,47 @@
   "mapModeDescTeren": "Karta, reljef, izohipse i vode",
   "mapModeDescVarstvo": "Zaštićena područja, požari i štete",
   "mapwMoreLayers": "Svi slojevi",
-  "mapwCadastreAlwaysOn": "Granice i brojevi čestica · uvijek prikazan"
+  "mapwCadastreAlwaysOn": "Granice i brojevi čestica · uvijek prikazan",
+  "mapwMenuRoad": "Cesta",
+  "roadSearching": "Tražim cestu…",
+  "roadNoneHere": "Ovdje nema javne ceste",
+  "roadNotFound": "Ceste {number} nema u registru",
+  "@roadNotFound": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "roadLookupFailed": "Podaci o cesti nisu dostupni",
+  "roadLength": "Duljina",
+  "roadSections": "dionica: {count}",
+  "@roadSections": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "roadManager": "Upravitelj",
+  "roadSource": "Izvor",
+  "roadSearchRow": "Podaci o cesti {number}",
+  "@roadSearchRow": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "roadSearchRowHint": "Kategorija, duljina, upravitelj",
+  "roadNumber": "Broj {number}",
+  "@roadNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "roadRegister": "Zbirni katastar javne infrastrukture (GURS)",
+  "roadRegion": "Šumskogospodarsko područje"
 }

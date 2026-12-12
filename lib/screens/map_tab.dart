@@ -33,6 +33,8 @@ import '../services/map_parcels_worker.dart';
 import '../services/parcel_lookup_service.dart';
 import '../services/parcel_pdf_service.dart';
 import '../services/region_locator.dart';
+import '../services/road_service.dart';
+import '../widgets/road_details_sheet.dart';
 import '../services/owner_offline_settings_service.dart';
 import '../services/tile_cache_service.dart';
 import '../services/vlake_service.dart';
@@ -80,6 +82,7 @@ part 'map_tab/layers_menu.dart';
 part 'map_tab/measurement.dart';
 part 'map_tab/status.dart';
 part 'map_tab/search.dart';
+part 'map_tab/roads.dart';
 part 'map_tab/attribution.dart';
 
 /// Minimum zoom at which the Vlake (skid-road) overlay is drawn.
@@ -192,6 +195,9 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
   /// The offline parcel under an open long-press menu, highlighted pink while
   /// the sheet is shown. Null when no menu is open.
   CadastralParcel? _selectedParcel;
+
+  /// Lines of the road whose details are open.
+  List<List<LatLng>> _highlightedRoad = const [];
 
   /// True while the parcel under a new mark is being imported.
   bool _importingSecnjaParcel = false;
@@ -919,6 +925,20 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
                       ),
                     ],
                   ),
+                // The road whose details are open.
+                if (_highlightedRoad.isNotEmpty)
+                  PolylineLayer(
+                    polylines: [
+                      for (final line in _highlightedRoad)
+                        Polyline(
+                          points: line,
+                          color: const Color(0xFFE91E63),
+                          strokeWidth: 6,
+                          borderColor: Colors.white,
+                          borderStrokeWidth: 2,
+                        ),
+                    ],
+                  ),
                 // Mejniki: tappable boundary-point markers, per parcel — only
                 // the parcels toggled on from the long-press menu. Tapping one
                 // navigates to that boundary point (compass), like the saved
@@ -1273,6 +1293,11 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
       onAddressFound: (hit) => unawaited(
         _handleAddressFound(hit).catchError((Object e, StackTrace s) {
           debugPrint('Address lookup failed: ${e.runtimeType}\n$s');
+        }),
+      ),
+      onRoadFound: (number) => unawaited(
+        _showRoadNumber(number).catchError((Object e, StackTrace s) {
+          debugPrint('Road lookup failed: ${e.runtimeType}\n$s');
         }),
       ),
     );

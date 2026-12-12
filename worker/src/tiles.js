@@ -244,7 +244,10 @@ export async function handleTileRequest(c) {
 
   // Build R2 key
   const ext = layerConfig.format === 'image/jpeg' ? 'jpg' : 'png';
-  const r2Key = `${layerSlug}/${z}/${x}/${y}.${ext}`;
+  // A layer whose source changed carries a revision, so its old tiles in R2
+  // are never served again.
+  const r2Prefix = layerConfig.rev ? `${layerSlug}@${layerConfig.rev}` : layerSlug;
+  const r2Key = `${r2Prefix}/${z}/${x}/${y}.${ext}`;
 
   // Try R2 cache first (only for overlay layers)
   if (!isBaseLayer && c.env.TILES_BUCKET) {
@@ -291,6 +294,14 @@ export async function handleTileRequest(c) {
     const upstreamResponse = await fetchUpstreamTile(layerConfig, bbox3794);
     let buffer = await upstreamResponse.arrayBuffer();
     const contentType = upstreamResponse.headers.get('content-type') || layerConfig.format || 'image/jpeg';
+
+    // A WMS error (a renamed or removed layer) comes back as a 200 with an
+    // XML body. Pass an empty tile instead, so the map isn't left with
+    // broken tiles, and cache nothing.
+    if (!contentType.startsWith('image/')) {
+      console.error(`Upstream error for ${layerSlug}: ${new TextDecoder().decode(buffer).slice(0, 200)}`);
+      return emptyTileResponse();
+    }
 
     // Don't cache suspiciously small images (likely empty/error tiles)
     // Minimum realistic tile size is ~1800 bytes

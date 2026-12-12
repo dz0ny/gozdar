@@ -1159,15 +1159,15 @@
   "layerDescStatisticneRegije": "Statistične regije",
   "layerDescNaselja": "Območja naselij",
   "layerDescHisnestevilke": "Hišne številke",
-  "layerDescDrzavnaMeja": "Državna meja",
+  "layerDescDrzavnaMeja": "Osenči vse onkraj meje",
   "layerDescGozdneCeste": "Ceste za spravilo lesa",
-  "layerDescGlavneCeste": "Državne in lokalne ceste",
+  "layerDescGlavneCeste": "Vse javne ceste in poti z oznakami",
   "layerDescZeleznice": "Železniške proge",
   "layerDescPlaninskePoti": "Označene planinske poti",
   "layerDescSestoji": "Sestoji po razvojni fazi",
   "layerDescOdsekiGozdni": "Gozdni odseki iz gozdnega načrta",
   "layerDescRevirji": "Območja revirnih gozdarjev",
-  "layerDescGozdnaMaska": "Kje je gozd",
+  "layerDescGozdnaMaska": "Kje je gozd in kako visoko je drevje",
   "layerDescGge": "Gozdnogospodarske enote",
   "layerDescGgo": "Gozdnogospodarska območja",
   "layerDescGozdniRezervati": "Gozd brez sečnje",
@@ -1210,6 +1210,48 @@
   "mapModeDescVarstvo": "Varovana območja, požari in škode",
   "mapwMoreLayers": "Vsi sloji",
   "mapwCadastreAlwaysOn": "Meje in številke parcel · vedno prikazan",
+  "mapwMenuRoad": "Cesta",
+  "roadSearching": "Iščem cesto…",
+  "roadNoneHere": "Tu ni javne ceste",
+  "roadNotFound": "Ceste {number} ni v registru",
+  "@roadNotFound": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "roadLookupFailed": "Podatkov o cesti ni bilo mogoče dobiti",
+  "roadLength": "Dolžina",
+  "roadSections": "odsekov: {count}",
+  "@roadSections": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "roadManager": "Upravljavec",
+  "roadSource": "Vir",
+  "roadSearchRow": "Podatki o cesti {number}",
+  "@roadSearchRow": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "roadSearchRowHint": "Kategorija, dolžina, upravljavec",
+  "roadNumber": "Številka {number}",
+  "@roadNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "roadRegister": "Zbirni kataster javne infrastrukture (GURS)",
+  "roadRegion": "Gozdnogospodarsko območje",
   "parcelPointUnknown": "Točka ?",
   "parcelPointNumbered": "Točka {number}",
   "parcelDetailUpdateError": "Napaka pri posodabljanju: {error}",

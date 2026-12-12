@@ -245,6 +245,18 @@ extension _LayersMenu on MapTabState {
       parcelValuationLookup: parcelValuationLookup,
       parcelRef: parcelRef,
       parcelPublicCategory: parcelPublicCategory,
+      // Public roads (GURS) and forest roads (ZGS), Slovenia only; offered
+      // while one of the two road layers is shown.
+      onRoad:
+          _isCroatiaAt(position) == true ||
+              !(mapProvider.activeOverlays.contains(MapLayerType.glavneCeste) ||
+                  mapProvider.activeOverlays.contains(MapLayerType.gozdneCeste))
+          ? null
+          : () => unawaited(
+              _showRoadAt(position).catchError((Object e, StackTrace s) {
+                debugPrint('Road lookup failed: ${e.runtimeType}\n$s');
+              }),
+            ),
       onMeasureDistance: () =>
           _startMeasurement(_MeasurementTool.distance, backTo: position),
       onMeasureArea: () =>

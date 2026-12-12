@@ -2800,7 +2800,7 @@ abstract class AppLocalizations {
   /// No description provided for @layerDescDrzavnaMeja.
   ///
   /// In sl, this message translates to:
-  /// **'Državna meja'**
+  /// **'Osenči vse onkraj meje'**
   String get layerDescDrzavnaMeja;
 
   /// No description provided for @layerDescGozdneCeste.
@@ -2812,7 +2812,7 @@ abstract class AppLocalizations {
   /// No description provided for @layerDescGlavneCeste.
   ///
   /// In sl, this message translates to:
-  /// **'Državne in lokalne ceste'**
+  /// **'Vse javne ceste in poti z oznakami'**
   String get layerDescGlavneCeste;
 
   /// No description provided for @layerDescZeleznice.
@@ -2848,7 +2848,7 @@ abstract class AppLocalizations {
   /// No description provided for @layerDescGozdnaMaska.
   ///
   /// In sl, this message translates to:
-  /// **'Kje je gozd'**
+  /// **'Kje je gozd in kako visoko je drevje'**
   String get layerDescGozdnaMaska;
 
   /// No description provided for @layerDescGge.
@@ -3102,6 +3102,90 @@ abstract class AppLocalizations {
   /// In sl, this message translates to:
   /// **'Meje in številke parcel · vedno prikazan'**
   String get mapwCadastreAlwaysOn;
+
+  /// No description provided for @mapwMenuRoad.
+  ///
+  /// In sl, this message translates to:
+  /// **'Cesta'**
+  String get mapwMenuRoad;
+
+  /// No description provided for @roadSearching.
+  ///
+  /// In sl, this message translates to:
+  /// **'Iščem cesto…'**
+  String get roadSearching;
+
+  /// No description provided for @roadNoneHere.
+  ///
+  /// In sl, this message translates to:
+  /// **'Tu ni javne ceste'**
+  String get roadNoneHere;
+
+  /// No description provided for @roadNotFound.
+  ///
+  /// In sl, this message translates to:
+  /// **'Ceste {number} ni v registru'**
+  String roadNotFound(String number);
+
+  /// No description provided for @roadLookupFailed.
+  ///
+  /// In sl, this message translates to:
+  /// **'Podatkov o cesti ni bilo mogoče dobiti'**
+  String get roadLookupFailed;
+
+  /// No description provided for @roadLength.
+  ///
+  /// In sl, this message translates to:
+  /// **'Dolžina'**
+  String get roadLength;
+
+  /// No description provided for @roadSections.
+  ///
+  /// In sl, this message translates to:
+  /// **'odsekov: {count}'**
+  String roadSections(String count);
+
+  /// No description provided for @roadManager.
+  ///
+  /// In sl, this message translates to:
+  /// **'Upravljavec'**
+  String get roadManager;
+
+  /// No description provided for @roadSource.
+  ///
+  /// In sl, this message translates to:
+  /// **'Vir'**
+  String get roadSource;
+
+  /// No description provided for @roadSearchRow.
+  ///
+  /// In sl, this message translates to:
+  /// **'Podatki o cesti {number}'**
+  String roadSearchRow(String number);
+
+  /// No description provided for @roadSearchRowHint.
+  ///
+  /// In sl, this message translates to:
+  /// **'Kategorija, dolžina, upravljavec'**
+  String get roadSearchRowHint;
+
+  /// No description provided for @roadNumber.
+  ///
+  /// In sl, this message translates to:
+  /// **'Številka {number}'**
+  String roadNumber(String number);
+
+  /// No description provided for @roadRegister.
+  ///
+  /// In sl, this message translates to:
+  /// **'Zbirni kataster javne infrastrukture (GURS)'**
+  String get roadRegister;
+
+  /// No description provided for @roadRegion.
+  ///
+  /// In sl, this message translates to:
+  /// **'Gozdnogospodarsko območje'**
+  String get roadRegion;
 
   /// No description provided for @parcelPointUnknown.
   ///

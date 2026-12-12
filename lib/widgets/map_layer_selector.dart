@@ -322,7 +322,6 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
   /// Hides Croatian layers outside the Croatian UI, and layers that need a
   /// worker the app has none of.
   bool _offered(MapLayer layer) {
-    if (MapLayer.localOnly.contains(layer.type)) return false;
     if (layer.isCroatian && !_croatianUi && context.l10n.localeName != 'hr') {
       return false;
     }
@@ -397,7 +396,6 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
-              _buildCadastreTile(),
               ...overlays.map(_buildOverlayTile),
               if (showVlake) _buildVlakeTile(),
             ],
@@ -728,7 +726,6 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
   Widget _buildCategoryList() {
     final categories = MapLayer.overlaysByCategory.entries.where((entry) {
       final layers = entry.value.where((layer) {
-        if (MapLayer.localOnly.contains(layer.type)) return false;
         if (layer.isSlovenian && _croatianUi) return false;
         // Filter by search query
         if (_searchQuery.isNotEmpty &&
@@ -770,15 +767,6 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       children: [
-        if (_searchQuery.isEmpty)
-          Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: _buildCadastreTile(),
-          ),
         for (final entry in categories)
           _buildCategoryCard(entry.key, entry.value),
         _buildLegend(),
@@ -789,8 +777,6 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
 
   Widget _buildCategoryCard(OverlayCategory category, List<MapLayer> layers) {
     final filteredLayers = layers.where((layer) {
-      // Always on, nothing to pick.
-      if (MapLayer.localOnly.contains(layer.type)) return false;
       if (layer.isSlovenian && _croatianUi) return false;
       // Filter by search query
       if (_searchQuery.isNotEmpty &&
@@ -1075,44 +1061,6 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  /// The local cadastre: always on, so a ticked box that can't be cleared.
-  Widget _buildCadastreTile() {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(Icons.lock_outline, color: theme.colorScheme.primary),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  MapLayer.kataster.name,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  context.l10n.mapwCadastreAlwaysOn,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

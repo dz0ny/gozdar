@@ -52,7 +52,7 @@ void main() {
         MapLayer.hisnestevilke.resolveUrlTemplate(
           MapPreferencesService.defaultWorkerUrl,
         ),
-        '${MapPreferencesService.defaultWorkerUrl}/tiles/hisne-stevilke/{z}/{x}/{y}.png',
+        '${MapPreferencesService.defaultWorkerUrl}/tiles/hisne-stevilke/{z}/{x}/{y}.png?v=2',
       );
     });
 

@@ -418,6 +418,16 @@ final Uint8List workerEmptyTile = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAABFUlEQVR42u3BMQEAAADCoPVP7WsIoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAeAMBPAAB2ClDBAAAAABJRU5ErkJggg==',
 );
 
+/// Whether [bytes] start like a PNG, JPEG or WebP. A WMS error came back
+/// as XML with status 200 and was cached as if it were a tile.
+bool looksLikeImage(Uint8List bytes) {
+  if (bytes.length < 4) return false;
+  final png = bytes[0] == 0x89 && bytes[1] == 0x50;
+  final jpeg = bytes[0] == 0xFF && bytes[1] == 0xD8;
+  final webp = bytes[0] == 0x52 && bytes[1] == 0x49; // "RIFF"
+  return png || jpeg || webp;
+}
+
 /// Whether [bytes] is the worker's blank tile.
 bool isWorkerEmptyTile(Uint8List bytes) {
   if (bytes.length != workerEmptyTile.length) return false;
@@ -441,7 +451,10 @@ class _ToggleableCachingProvider implements MapCachingProvider {
     // The worker answers with a blank tile where a layer has nothing yet
     // (below its first zoom, before a layer existed). Don't keep showing it
     // for a year: fetch again, the layer may be served there now.
-    if (tile != null && isWorkerEmptyTile(tile.bytes)) return null;
+    if (tile != null &&
+        (isWorkerEmptyTile(tile.bytes) || !looksLikeImage(tile.bytes))) {
+      return null;
+    }
     return tile;
   }
 

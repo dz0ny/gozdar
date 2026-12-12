@@ -381,7 +381,7 @@ class CadastralService {
   Future<WmsFeature?> queryProtectedAreaAtLocation(LatLng location) async {
     final features = await queryLayerAtLocation(
       location,
-      'pregledovalnik:zavarovana_obmocja_poligoni',
+      'pregledovalnik:nv_zavarovana_obmocja_poligoni',
     );
 
     if (features == null || features.isEmpty) {
@@ -426,7 +426,7 @@ class CadastralService {
       'pregledovalnik:ggo': L10n.current.svcLayerGgo,
       'pregledovalnik:gozdni_rezervati': L10n.current.svcLayerForestReserve,
       'pregledovalnik:varovalni_gozdovi': L10n.current.svcLayerProtectiveForest,
-      'pregledovalnik:zavarovana_obmocja_poligoni':
+      'pregledovalnik:nv_zavarovana_obmocja_poligoni':
           L10n.current.svcLayerProtectedArea,
       'pregledovalnik:naravne_vrednote_poligoni':
           L10n.current.svcLayerNaturalValue,

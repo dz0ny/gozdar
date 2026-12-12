@@ -148,7 +148,7 @@ class MapNotifier extends Notifier<MapState> {
       _rotation = saved.rotation;
       state = state.copyWith(
         currentBaseLayer: baseLayer,
-        activeOverlays: {...saved.overlays, ...MapLayer.localOnly},
+        activeOverlays: {...saved.overlays},
         mode: saved.mode,
         workerUrl: saved.workerUrl,
         isPreferencesLoaded: true,
@@ -196,7 +196,7 @@ class MapNotifier extends Notifier<MapState> {
     state = state.copyWith(
       mode: mode,
       currentBaseLayer: base,
-      activeOverlays: {...layers.overlays, ...MapLayer.localOnly},
+      activeOverlays: {...layers.overlays},
     );
     _rememberMode();
     unawaited(_savePreferences());
@@ -216,8 +216,6 @@ class MapNotifier extends Notifier<MapState> {
 
   /// Set overlay active state
   void setOverlayActive(MapLayerType type, bool active) {
-    // The local cadastre can't be turned off.
-    if (!active && MapLayer.localOnly.contains(type)) return;
     final overlays = {...state.activeOverlays};
     if (active) {
       overlays.add(type);

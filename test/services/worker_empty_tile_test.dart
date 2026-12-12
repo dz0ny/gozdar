@@ -18,4 +18,20 @@ void main() {
     expect(isWorkerEmptyTile(other), isFalse);
     expect(isWorkerEmptyTile(Uint8List(10)), isFalse);
   });
+
+  test('a cached WMS error is not an image', () {
+    final xml = Uint8List.fromList(
+      utf8.encode('<?xml version="1.0"?><ServiceExceptionReport/>'),
+    );
+    expect(looksLikeImage(xml), isFalse);
+    expect(
+      looksLikeImage(Uint8List.fromList([0x89, 0x50, 0x4E, 0x47])),
+      isTrue,
+    );
+    expect(
+      looksLikeImage(Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0])),
+      isTrue,
+    );
+    expect(looksLikeImage(Uint8List(2)), isFalse);
+  });
 }

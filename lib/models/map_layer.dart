@@ -125,6 +125,10 @@ class MapLayer {
   final OverlayCategory? category; // Category for overlay layers
   final String? proxySlugOverride;
 
+  /// Raised when a proxied layer's source changes: it is part of the tile
+  /// URL, so tiles cached for the old source are never shown again.
+  final int? tileRevision;
+
   /// CRS a [isDirectWms] layer is requested in: EPSG:3857 unless set. DGU's
   /// INSPIRE orthophotos offer EPSG:4326 but not Web Mercator; over one tile
   /// the difference is far below a pixel.
@@ -156,6 +160,7 @@ class MapLayer {
     this.queryable = false,
     this.category,
     this.proxySlugOverride,
+    this.tileRevision,
     this.httpHeaders = const {},
     this.wmsCrs,
     this.wmsTileSize = 256,
@@ -388,7 +393,8 @@ class MapLayer {
     if (workerUrl == null || workerUrl.isEmpty) {
       return null;
     }
-    return '$workerUrl/tiles/$proxySlug/{z}/{x}/{y}.png';
+    final revision = tileRevision == null ? '' : '?v=$tileRevision';
+    return '$workerUrl/tiles/$proxySlug/{z}/{x}/{y}.png$revision';
   }
 
   // ============ BASE LAYERS ============
@@ -687,7 +693,7 @@ class MapLayer {
     maxZoom: 19,
     isWms: true,
     wmsBaseUrl: 'https://prostor.zgs.gov.si/geoserver/wms?',
-    wmsLayers: ['pregledovalnik:KN_KATASTRSKE_OBCINE'],
+    wmsLayers: ['pregledovalnik:kn_katastrske_obcine'],
     wmsFormat: 'image/png',
     isTransparent: true,
     isOverlay: true,
@@ -732,16 +738,18 @@ class MapLayer {
   /// Glavne ceste - Main roads
   static const glavneCeste = MapLayer(
     type: MapLayerType.glavneCeste,
-    name: 'Glavne ceste',
+    name: 'Ceste',
     attribution: '© GURS',
+    minZoom: 13,
     maxZoom: 19,
     isWms: true,
-    wmsBaseUrl: 'https://prostor.zgs.gov.si/geoserver/wms?',
-    wmsLayers: ['pregledovalnik:KGI_LINIJE_CESTE_D'],
+    wmsBaseUrl: 'https://ipi.eprostor.gov.si/wms-si-gurs-kgi/wms?',
+    wmsLayers: ['SI.GURS.KGI:LINIJE_CESTE_G'],
     wmsFormat: 'image/png',
     isTransparent: true,
     isOverlay: true,
     category: OverlayCategory.infrastruktura,
+    tileRevision: 2,
   );
 
   /// Železnice - Railways
@@ -749,14 +757,16 @@ class MapLayer {
     type: MapLayerType.zeleznice,
     name: 'Železnice',
     attribution: '© GURS',
+    minZoom: 16,
     maxZoom: 19,
     isWms: true,
-    wmsBaseUrl: 'https://prostor.zgs.gov.si/geoserver/wms?',
-    wmsLayers: ['pregledovalnik:LINIJE_ZELEZNICE_G'],
+    wmsBaseUrl: 'https://ipi.eprostor.gov.si/wms-si-gurs-dtm/wms?',
+    wmsLayers: ['SI.GURS.DTM:TN_ZELEZNICE_L'],
     wmsFormat: 'image/png',
     isTransparent: true,
     isOverlay: true,
     category: OverlayCategory.infrastruktura,
+    tileRevision: 2,
   );
 
   /// Planinske poti - Hiking trails
@@ -767,11 +777,12 @@ class MapLayer {
     maxZoom: 19,
     isWms: true,
     wmsBaseUrl: 'https://prostor.zgs.gov.si/geoserver/wms?',
-    wmsLayers: ['pregledovalnik:KGI_LINIJE_PLANINSKE_POTI_G'],
+    wmsLayers: ['pregledovalnik:gji_poti'],
     wmsFormat: 'image/png',
     isTransparent: true,
     isOverlay: true,
     category: OverlayCategory.infrastruktura,
+    tileRevision: 2,
   );
 
   /// Hišne številke - House numbers
@@ -779,15 +790,17 @@ class MapLayer {
     type: MapLayerType.hisnestevilke,
     name: 'Hišne številke',
     attribution: '© GURS',
+    minZoom: 17,
     maxZoom: 19,
     isWms: true,
-    wmsBaseUrl: 'https://prostor.zgs.gov.si/geoserver/wms?',
-    wmsLayers: ['pregledovalnik:NEP_HISNE_STEVILKE'],
+    wmsBaseUrl: 'https://ipi.eprostor.gov.si/wms-si-gurs-kn/wms?',
+    wmsLayers: ['SI.GURS.KN:HISNE_STEVILKE'],
     wmsFormat: 'image/png',
     isTransparent: true,
     isOverlay: true,
     category: OverlayCategory.administrativno,
     proxySlugOverride: 'hisne-stevilke',
+    tileRevision: 2,
   );
 
   /// Naselja - Settlements
@@ -798,7 +811,7 @@ class MapLayer {
     maxZoom: 19,
     isWms: true,
     wmsBaseUrl: 'https://prostor.zgs.gov.si/geoserver/wms?',
-    wmsLayers: ['pregledovalnik:NEP_RPE_NASELJA'],
+    wmsLayers: ['pregledovalnik:rpe_naselja'],
     wmsFormat: 'image/png',
     isTransparent: true,
     isOverlay: true,
@@ -813,7 +826,7 @@ class MapLayer {
     maxZoom: 19,
     isWms: true,
     wmsBaseUrl: 'https://prostor.zgs.gov.si/geoserver/wms?',
-    wmsLayers: ['pregledovalnik:NEP_RPE_OBCINE'],
+    wmsLayers: ['pregledovalnik:rpe_obcine'],
     wmsFormat: 'image/png',
     isTransparent: true,
     isOverlay: true,
@@ -829,7 +842,7 @@ class MapLayer {
     maxZoom: 19,
     isWms: true,
     wmsBaseUrl: 'https://prostor.zgs.gov.si/geoserver/wms?',
-    wmsLayers: ['pregledovalnik:NEP_RPE_UPRAVNE_ENOTE'],
+    wmsLayers: ['pregledovalnik:rpe_upravne_enote'],
     wmsFormat: 'image/png',
     isTransparent: true,
     isOverlay: true,
@@ -845,7 +858,7 @@ class MapLayer {
     maxZoom: 19,
     isWms: true,
     wmsBaseUrl: 'https://prostor.zgs.gov.si/geoserver/wms?',
-    wmsLayers: ['pregledovalnik:NEP_RPE_STATISTICNE_REGIJE'],
+    wmsLayers: ['pregledovalnik:rpe_statisticne_regije'],
     wmsFormat: 'image/png',
     isTransparent: true,
     isOverlay: true,
@@ -858,14 +871,16 @@ class MapLayer {
     type: MapLayerType.drzavnaMeja,
     name: 'Državna meja',
     attribution: '© GURS',
+    minZoom: 8,
     maxZoom: 19,
     isWms: true,
     wmsBaseUrl: 'https://prostor.zgs.gov.si/geoserver/wms?',
-    wmsLayers: ['pregledovalnik:drzavna_meja'],
+    wmsLayers: ['pregledovalnik:maska_slo'],
     wmsFormat: 'image/png',
     isTransparent: true,
     isOverlay: true,
     category: OverlayCategory.administrativno,
+    tileRevision: 2,
   );
 
   // ============ FOREST MANAGEMENT LAYERS ============
@@ -927,12 +942,13 @@ class MapLayer {
     maxZoom: 19,
     isWms: true,
     wmsBaseUrl: 'https://prostor.zgs.gov.si/geoserver/wms?',
-    wmsLayers: ['pregledovalnik:gozdna_maska'],
+    wmsLayers: ['pregledovalnik:DMK_2023_2025'],
     wmsFormat: 'image/png',
     isTransparent: true,
     isOverlay: true,
     queryable: true,
     category: OverlayCategory.gozdnoGospodarstvo,
+    tileRevision: 2,
   );
 
   /// GGE - Forest management units (Gozdnogospodarske enote)
@@ -1025,7 +1041,7 @@ class MapLayer {
     maxZoom: 19,
     isWms: true,
     wmsBaseUrl: 'https://prostor.zgs.gov.si/geoserver/wms?',
-    wmsLayers: ['pregledovalnik:zavarovana_obmocja_poligoni'],
+    wmsLayers: ['pregledovalnik:nv_zavarovana_obmocja_poligoni'],
     wmsFormat: 'image/png',
     isTransparent: true,
     isOverlay: true,
@@ -1041,7 +1057,7 @@ class MapLayer {
     maxZoom: 19,
     isWms: true,
     wmsBaseUrl: 'https://prostor.zgs.gov.si/geoserver/wms?',
-    wmsLayers: ['pregledovalnik:naravne_vrednote_poligoni'],
+    wmsLayers: ['pregledovalnik:nv_naravne_vrednote_poligoni'],
     wmsFormat: 'image/png',
     isTransparent: true,
     isOverlay: true,
@@ -1057,7 +1073,7 @@ class MapLayer {
     maxZoom: 19,
     isWms: true,
     wmsBaseUrl: 'https://prostor.zgs.gov.si/geoserver/wms?',
-    wmsLayers: ['pregledovalnik:epo_poligoni'],
+    wmsLayers: ['pregledovalnik:nv_epo_poligoni'],
     wmsFormat: 'image/png',
     isTransparent: true,
     isOverlay: true,

@@ -7,6 +7,7 @@ import { cache } from './middleware/cache.js';
 import { getParcelByPoint, getParcelById, getParcelsByBbox, getCadastralZoning, getParcelByKoAndNumber } from './wfs.js';
 import { debugOffer, getOffers, refreshOffers } from './offers.js';
 import { shares } from './shares.js';
+import { getRoadByPoint, getRoadByNumber } from './roads.js';
 
 // Create Hono app
 const app = new Hono();
@@ -52,6 +53,10 @@ app.get('/api/wfs/parcel/ko/:koNumber/:parcelNumber', getParcelByKoAndNumber);
 app.get('/api/wfs/parcel/:id', getParcelById);
 app.get('/api/wfs/parcels/bbox', getParcelsByBbox);
 app.get('/api/wfs/zoning', getCadastralZoning);
+
+// Public roads (GURS KGI)
+app.get('/api/roads/point', getRoadByPoint);
+app.get('/api/roads/number/:number', getRoadByNumber);
 
 // Sale offers for farmland and forest (e-uprava), read by the cron job.
 app.get('/api/offers', getOffers);
