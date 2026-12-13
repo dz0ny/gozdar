@@ -1,0 +1,30 @@
+name: Release Play internal draft
+
+# Releases a build that was uploaded to the internal testing track as a
+# draft, so internal testers get it.
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: Version code of the draft (the number after + in pubspec, e.g. 133)
+        required: true
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: android
+
+      - name: Release the draft to internal testers
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          VERSION_CODE: ${{ inputs.version_code }}
+        run: cd android && bundle exec fastlane android release_internal_draft
