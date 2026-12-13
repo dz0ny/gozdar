@@ -1,13 +1,21 @@
-name: Release Play internal draft
+name: Release Play build
 
-# Releases a build that was uploaded to the internal testing track as a
-# draft, so internal testers get it.
+# release-internal-draft: releases a draft on the internal testing track to
+# internal testers. promote-to-production: moves an internal build to
+# production.
 on:
   workflow_dispatch:
     inputs:
       version_code:
         description: Version code of the draft (the number after + in pubspec, e.g. 133)
         required: true
+      action:
+        description: What to do with it
+        type: choice
+        default: release-internal-draft
+        options:
+          - release-internal-draft
+          - promote-to-production
 
 jobs:
   release:
@@ -23,8 +31,9 @@ jobs:
           bundler-cache: true
           working-directory: android
 
-      - name: Release the draft to internal testers
+      - name: Release on Google Play
         env:
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           VERSION_CODE: ${{ inputs.version_code }}
-        run: cd android && bundle exec fastlane android release_internal_draft
+          LANE: ${{ inputs.action == 'promote-to-production' && 'promote_internal_to_production' || 'release_internal_draft' }}
+        run: cd android && bundle exec fastlane android "$LANE"

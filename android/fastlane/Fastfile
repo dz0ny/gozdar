@@ -84,6 +84,23 @@ platform :android do
     )
   end
 
+  desc "Promote an internal-testing build to production (VERSION_CODE)"
+  lane :promote_internal_to_production do
+    upload_to_play_store(
+      track: "internal",
+      track_promote_to: "production",
+      version_code: Integer(ENV.fetch("VERSION_CODE")),
+      release_status: "completed",
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      json_key_data: play_service_account_json
+    )
+  end
+
   desc "Build Play release AAB and upload to production"
   lane :production do
     sh(play_build_command) unless skip_android_build?
