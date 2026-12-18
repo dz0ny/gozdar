@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:latlong2/latlong.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -191,7 +192,7 @@ class KmlService {
     required List<MapLocation> locations,
   }) async {
     try {
-      final kmlContent = _generateParcelKml(
+      final kmlContent = generateParcelKml(
         parcel: parcel,
         logs: logs,
         secnja: secnja,
@@ -225,7 +226,8 @@ class KmlService {
   }
 
   /// Generate KML for a single parcel with all data
-  static String _generateParcelKml({
+  @visibleForTesting
+  static String generateParcelKml({
     required Parcel parcel,
     required List<LogEntry> logs,
     required List<MapLocation> secnja,
@@ -334,31 +336,47 @@ class KmlService {
       buffer.writeln('    <Folder>');
       buffer.writeln('      <name>Hlodovina (${logs.length})</name>');
       for (final log in logs) {
-        if (log.latitude != null && log.longitude != null) {
-          buffer.writeln('      <Placemark>');
+        buffer.writeln('      <Placemark>');
+        buffer.writeln(
+          '        <name>${log.volume.toStringAsFixed(3)} m³</name>',
+        );
+        final logDesc = <String>[];
+        logDesc.add('Volumen: ${log.volume.toStringAsFixed(4)} m³');
+        if (log.diameter != null) {
+          logDesc.add('Premer: ${log.diameter!.toStringAsFixed(0)} cm');
+        }
+        if (log.length != null) {
+          logDesc.add('Dolžina: ${log.length!.toStringAsFixed(1)} m');
+        }
+        if (log.notes != null && log.notes!.isNotEmpty) {
+          logDesc.add('Opombe: ${log.notes}');
+        }
+        buffer.writeln(
+          '        <description>${_escapeXml(logDesc.join('\n'))}</description>',
+        );
+        buffer.writeln('        <styleUrl>#logStyle</styleUrl>');
+        buffer.writeln('        <ExtendedData>');
+        final data = <String, Object?>{
+          'volume': log.volume,
+          'diameter': log.diameter,
+          'length': log.length,
+          'species': log.species,
+          'notes': log.notes,
+          'createdAt': log.createdAt.toIso8601String(),
+        };
+        data.forEach((name, value) {
+          if (value == null) return;
           buffer.writeln(
-            '        <name>${log.volume.toStringAsFixed(3)} m³</name>',
+            '          <Data name="$name"><value>${_escapeXml(value.toString())}</value></Data>',
           );
-          final logDesc = <String>[];
-          logDesc.add('Volumen: ${log.volume.toStringAsFixed(4)} m³');
-          if (log.diameter != null) {
-            logDesc.add('Premer: ${log.diameter!.toStringAsFixed(0)} cm');
-          }
-          if (log.length != null) {
-            logDesc.add('Dolžina: ${log.length!.toStringAsFixed(1)} m');
-          }
-          if (log.notes != null && log.notes!.isNotEmpty) {
-            logDesc.add('Opombe: ${log.notes}');
-          }
-          buffer.writeln(
-            '        <description>${_escapeXml(logDesc.join('\n'))}</description>',
-          );
-          buffer.writeln('        <styleUrl>#logStyle</styleUrl>');
+        });
+        buffer.writeln('        </ExtendedData>');
+        if (log.hasLocation) {
           buffer.writeln(
             '        <Point><coordinates>${log.longitude},${log.latitude},0</coordinates></Point>',
           );
-          buffer.writeln('      </Placemark>');
         }
+        buffer.writeln('      </Placemark>');
       }
       buffer.writeln('    </Folder>');
     }
@@ -462,7 +480,7 @@ class KmlService {
             // Parse parcel polygon
             parcel = _parseParcelPlacemark(placemark);
           } else if (folderName.toLowerCase().contains('hlod')) {
-            // Parse log point
+            // Parse log
             final log = _parseLogPlacemark(placemark);
             if (log != null) logs.add(log);
           } else if (folderName.toLowerCase().contains('sečnj') ||
@@ -587,15 +605,34 @@ class KmlService {
       r'<Point>\s*<coordinates>(.*?)</coordinates>\s*</Point>',
       dotAll: true,
     ).firstMatch(placemark);
-    if (coordMatch == null) return null;
+    double? lng;
+    double? lat;
+    if (coordMatch != null) {
+      final parts = coordMatch.group(1)!.trim().split(',');
+      if (parts.length < 2) return null;
+      lng = double.tryParse(parts[0].trim());
+      lat = double.tryParse(parts[1].trim());
+      if (lng == null || lat == null) return null;
+    }
 
-    final coordStr = coordMatch.group(1)?.trim() ?? '';
-    final parts = coordStr.split(',');
-    if (parts.length < 2) return null;
-
-    final lng = double.tryParse(parts[0].trim());
-    final lat = double.tryParse(parts[1].trim());
-    if (lng == null || lat == null) return null;
+    final extended = RegExp(
+      r'<ExtendedData>(.*?)</ExtendedData>',
+      dotAll: true,
+    ).firstMatch(placemark)?.group(1);
+    final data = <String, String>{};
+    final item = RegExp(
+      r'<Data\s+name="([^"]+)">\s*<value>(.*?)</value>\s*</Data>',
+      dotAll: true,
+    );
+    for (final match in item.allMatches(extended ?? '')) {
+      // Decode each entity once, including literal text such as "&lt;".
+      data[match.group(1)!] = match
+          .group(2)!
+          .replaceAllMapped(
+            RegExp(r'&(amp|lt|gt|quot|apos);'),
+            (entity) => _unescapeXml(entity[0]!),
+          );
+    }
 
     // Extract description for metadata
     final descMatch = RegExp(
@@ -606,33 +643,23 @@ class KmlService {
         ? _unescapeXml(descMatch.group(1) ?? '')
         : '';
 
-    double volume = 0;
-    double? diameter;
-    double? length;
-    String? notes;
-
-    final volumeMatch = RegExp(r'Volumen:\s*([\d.]+)').firstMatch(description);
-    if (volumeMatch != null) {
-      volume = double.tryParse(volumeMatch.group(1) ?? '0') ?? 0;
+    double? number(String key, String label) {
+      final value =
+          data[key] ??
+          RegExp(
+            '$label:'
+            r'\s*([\d.]+)',
+          ).firstMatch(description)?.group(1);
+      return double.tryParse(value ?? '');
     }
 
-    final diameterMatch = RegExp(r'Premer:\s*([\d.]+)').firstMatch(description);
-    if (diameterMatch != null) {
-      diameter = double.tryParse(diameterMatch.group(1) ?? '');
-    }
-
-    final lengthMatch = RegExp(r'Dolžina:\s*([\d.]+)').firstMatch(description);
-    if (lengthMatch != null) {
-      length = double.tryParse(lengthMatch.group(1) ?? '');
-    }
-
-    final notesMatch = RegExp(r'Opombe:\s*(.+)').firstMatch(description);
-    if (notesMatch != null) {
-      notes = notesMatch.group(1)?.trim();
-    }
+    var volume = number('volume', 'Volumen') ?? 0;
+    final notes =
+        data['notes'] ??
+        RegExp(r'Opombe:\s*(.+)').firstMatch(description)?.group(1)?.trim();
 
     // If no volume in description, try to parse from name
-    if (volume == 0) {
+    if (volume == 0 && !data.containsKey('volume')) {
       final nameMatch = RegExp(r'<name>(.*?)</name>').firstMatch(placemark);
       if (nameMatch != null) {
         final nameVolumeMatch = RegExp(r'([\d.]+)\s*m³')
@@ -643,12 +670,14 @@ class KmlService {
       }
     }
 
-    if (volume <= 0) return null;
+    if (volume <= 0 && !data.containsKey('volume')) return null;
 
     return LogEntry(
       volume: volume,
-      diameter: diameter,
-      length: length,
+      diameter: number('diameter', 'Premer'),
+      length: number('length', 'Dolžina'),
+      species: data['species'],
+      createdAt: DateTime.tryParse(data['createdAt'] ?? ''),
       latitude: lat,
       longitude: lng,
       notes: notes,
