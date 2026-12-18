@@ -62,14 +62,15 @@ class _BatchDetailScreenState extends ConsumerState<BatchDetailScreen> {
         _batch = updatedBatch;
       }
 
+      if (!mounted) return;
       setState(() {
         _logs = logs;
         _totalVolume = total;
         _isLoading = false;
       });
     } catch (e) {
-      setState(() => _isLoading = false);
       if (mounted) {
+        setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(context.l10n.logsErrorWithDetail('$e'))),
         );

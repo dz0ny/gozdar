@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/forest_provider.dart';
+import '../providers/logs_provider.dart';
 import '../providers/service_providers.dart';
 
 import '../models/parcel.dart';
@@ -199,7 +200,12 @@ class ForestTabState extends ConsumerState<ForestTab> {
         final deleted = await _databaseService.deleteParcelWithContents(
           parcel.id,
         );
-        await _loadData();
+        if (!mounted) return;
+        await Future.wait([
+          _loadData(),
+          if ((deleted['logs'] ?? 0) > 0)
+            ref.read(logsNotifierProvider.notifier).refresh(),
+        ]);
         if (mounted) {
           final logsCount = deleted['logs'] ?? 0;
           final locationsCount = deleted['locations'] ?? 0;
@@ -379,14 +385,17 @@ class ForestTabState extends ConsumerState<ForestTab> {
     if (confirmed != true) return;
 
     try {
-      final parcelId = await _databaseService.insertParcel(data.parcel);
-      for (final log in data.logs) {
-        await _databaseService.insertLog(log.copyWith(parcelId: parcelId));
-      }
-      for (final loc in [...data.secnja, ...data.locations]) {
-        await _databaseService.insertLocation(loc);
-      }
-      await _loadData();
+      await _databaseService.importParcelWithData(
+        data.parcel,
+        data.logs,
+        data.secnja,
+        data.locations,
+      );
+      if (!mounted) return;
+      await Future.wait([
+        _loadData(),
+        ref.read(logsNotifierProvider.notifier).refresh(),
+      ]);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

@@ -77,13 +77,31 @@ class _LogEntryFormState extends State<LogEntryForm> {
     _calculatedVolume = isNew && entry.volume == 0 ? null : entry.volume;
   }
 
+  double? _fieldValue(String text, double? original, int decimals) {
+    if (original != null && text == original.toStringAsFixed(decimals)) {
+      return original;
+    }
+    return parseDecimal(text);
+  }
+
+  double? get _diameter =>
+      _fieldValue(_diameterController.text, widget.logEntry?.diameter, 1);
+  double? get _length =>
+      _fieldValue(_lengthController.text, widget.logEntry?.length, 2);
+
   void _updateCalculatedVolume() {
-    final diameter = parseDecimal(_diameterController.text);
-    final length = parseDecimal(_lengthController.text);
+    final diameter = _diameter;
+    final length = _length;
 
     if (diameter != null && length != null && diameter > 0 && length > 0) {
       setState(() {
-        _calculatedVolume = LogEntry.calculateVolume(diameter, length);
+        final entry = widget.logEntry;
+        _calculatedVolume =
+            entry != null &&
+                diameter == entry.diameter &&
+                length == entry.length
+            ? entry.volume
+            : LogEntry.calculateVolume(diameter, length);
       });
     } else {
       setState(() {
@@ -137,6 +155,7 @@ class _LogEntryFormState extends State<LogEntryForm> {
       final position = await Geolocator.getCurrentPosition(
         locationSettings: GozdarLocationSettings.currentPosition,
       );
+      if (!mounted) return;
       setState(() {
         _latitude = position.latitude;
         _longitude = position.longitude;
@@ -244,11 +263,11 @@ class _LogEntryFormState extends State<LogEntryForm> {
         );
         return;
       }
-      diameter = parseDecimal(_diameterController.text);
-      length = parseDecimal(_lengthController.text);
+      diameter = _diameter;
+      length = _length;
       volume = _calculatedVolume!;
     } else {
-      volume = parseDecimal(_volumeController.text)!;
+      volume = _fieldValue(_volumeController.text, widget.logEntry?.volume, 3)!;
     }
 
     final entry = LogEntry(

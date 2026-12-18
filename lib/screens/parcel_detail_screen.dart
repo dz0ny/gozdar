@@ -1043,6 +1043,10 @@ class _ParcelDetailScreenState extends ConsumerState<ParcelDetailScreen> {
         );
         if (mounted) {
           final logsCount = deleted['logs'] ?? 0;
+          if (logsCount > 0) {
+            await ref.read(logsNotifierProvider.notifier).refresh();
+            if (!mounted) return;
+          }
           final locationsCount = deleted['locations'] ?? 0;
           final extras = <String>[];
           final l10n = context.l10n;

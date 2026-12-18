@@ -258,6 +258,7 @@ class SecnjaShareService {
       await prefs.setString(_hashKey(shareId), payload.contentHash);
       final after = await _db.getSecnjaFromShare(shareId);
       bool same(MapLocation a, MapLocation b) =>
+          a.name == b.name &&
           (a.latitude - b.latitude).abs() < 1e-6 &&
           (a.longitude - b.longitude).abs() < 1e-6;
       final added = after.where((a) => !before.any((b) => same(a, b))).length;
@@ -321,18 +322,8 @@ class SecnjaShareService {
           ),
         );
 
-    // An updated link replaces the trees it brought before.
-    await _db.deleteSecnjaFromShare(shareId);
-    final have = await _db.getSecnjaByParcel(parcelId);
-    for (final p in payload.points) {
-      // A forwarded link can bring trees this phone already has.
-      final known = have.any(
-        (m) =>
-            (m.latitude - p.lat).abs() < 1e-6 &&
-            (m.longitude - p.lng).abs() < 1e-6,
-      );
-      if (known) continue;
-      await _db.insertLocation(
+    await _db.replaceSecnjaFromShare(shareId, parcelId, [
+      for (final p in payload.points)
         MapLocation(
           name: p.name,
           latitude: p.lat,
@@ -341,8 +332,7 @@ class SecnjaShareService {
           parcelId: parcelId,
           sourceShareId: shareId,
         ),
-      );
-    }
+    ]);
     return parcelId;
   }
 }

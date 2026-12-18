@@ -153,6 +153,7 @@ class _LogsTabState extends ConsumerState<LogsTab> {
       onAdd: (entry) async {
         final added = await provider.addLogEntry(entry);
         if (added) Haptics.confirm();
+        return added;
       },
     );
   }

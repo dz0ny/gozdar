@@ -17,7 +17,7 @@ import '../utils/formats.dart';
 /// gets the focus, since it is what changes from log to log. The species is
 /// not chosen here; it comes from [species], picked via the total card.
 class InlineAddLog extends StatefulWidget {
-  final Future<void> Function(LogEntry entry) onAdd;
+  final Future<bool> Function(LogEntry entry) onAdd;
   final int? batchId;
   final String? species;
 
@@ -145,7 +145,7 @@ class _InlineAddLogState extends State<InlineAddLog> {
     if (entry == null) return;
     setState(() => _isSaving = true);
     try {
-      await widget.onAdd(entry);
+      if (!await widget.onAdd(entry)) return;
       if (entry.diameter != null && entry.length != null) {
         await _inputPrefs.saveLastDimensions(entry.diameter!, entry.length!);
       }

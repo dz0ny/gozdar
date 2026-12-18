@@ -12,6 +12,7 @@ void main() {
     tester,
   ) async {
     final added = <LogEntry>[];
+    var fail = true;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: appLocalizationsDelegates,
@@ -21,7 +22,13 @@ void main() {
           body: Column(
             children: [
               const Expanded(child: SizedBox()),
-              InlineAddLog(onAdd: (e) async => added.add(e)),
+              InlineAddLog(
+                onAdd: (e) async {
+                  if (fail) return false;
+                  added.add(e);
+                  return true;
+                },
+              ),
             ],
           ),
         ),
@@ -42,6 +49,12 @@ void main() {
     // V = π × (0.4/2)² × 4 = 0.5027 m³, shown with 2 decimals (sl comma)
     expect(find.text('0,50'), findsOneWidget);
 
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('40'), findsOneWidget);
+    expect(find.text('✓ Dodano: 1'), findsNothing);
+    fail = false;
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
 
@@ -104,7 +117,7 @@ void main() {
           body: Column(
             children: [
               const Expanded(child: SizedBox()),
-              InlineAddLog(onAdd: (e) async {}),
+              InlineAddLog(onAdd: (e) async => true),
             ],
           ),
         ),
@@ -132,7 +145,7 @@ void main() {
         body: Column(
           children: [
             const Expanded(child: SizedBox()),
-            InlineAddLog(onAdd: (_) async {}),
+            InlineAddLog(onAdd: (_) async => true),
           ],
         ),
       ),
@@ -182,7 +195,13 @@ void main() {
           body: Column(
             children: [
               const Expanded(child: SizedBox()),
-              InlineAddLog(species: 'Bukev', onAdd: (e) async => added.add(e)),
+              InlineAddLog(
+                species: 'Bukev',
+                onAdd: (e) async {
+                  added.add(e);
+                  return true;
+                },
+              ),
             ],
           ),
         ),

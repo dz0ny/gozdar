@@ -349,6 +349,19 @@ class DatabaseService {
     return db.into(db.logBatches).insert(_batchToCompanion(batch));
   }
 
+  Future<void> saveBatch(LogBatch batch, Iterable<int> logIds) {
+    return db.transaction(() async {
+      final batchId = await insertLogBatch(batch);
+      for (final id in logIds) {
+        final updated =
+            await (db.update(db.logEntries)
+                  ..where((t) => t.id.equals(id) & t.batchId.isNull()))
+                .write(LogEntriesCompanion(batchId: Value(batchId)));
+        if (updated != 1) throw StateError('Log $id is unavailable');
+      }
+    });
+  }
+
   Future<void> updateLogBatch(LogBatch batch) async {
     await db.update(db.logBatches).replace(_batchToCompanion(batch));
   }
@@ -502,6 +515,26 @@ class DatabaseService {
     return rows.map(_locationFromDb).toList();
   }
 
+  Future<void> replaceSecnjaFromShare(
+    String shareId,
+    int parcelId,
+    List<MapLocation> marks,
+  ) {
+    return db.transaction(() async {
+      await deleteSecnjaFromShare(shareId);
+      final have = await getSecnjaByParcel(parcelId);
+      for (final mark in marks) {
+        // A forwarded link can bring trees this phone already has.
+        final known = have.any(
+          (m) =>
+              (m.latitude - mark.latitude).abs() < 1e-6 &&
+              (m.longitude - mark.longitude).abs() < 1e-6,
+        );
+        if (!known) await insertLocation(mark);
+      }
+    });
+  }
+
   Future<int> deleteSecnjaFromShare(String shareId) {
     return (db.delete(
       db.mapLocations,
@@ -535,6 +568,26 @@ class DatabaseService {
             ))
             .getSingleOrNull();
     return row == null ? null : _parcelFromDb(row);
+  }
+
+  Future<void> importParcelWithData(
+    Parcel parcel,
+    List<LogEntry> logs,
+    List<MapLocation> secnja,
+    List<MapLocation> locations,
+  ) {
+    return db.transaction(() async {
+      final parcelId = await insertParcel(parcel);
+      for (final log in logs) {
+        await insertLog(log.copyWith(parcelId: parcelId));
+      }
+      for (final mark in secnja) {
+        await insertLocation(mark.copyWith(parcelId: parcelId));
+      }
+      for (final location in locations) {
+        await insertLocation(location);
+      }
+    });
   }
 
   /// Saves [parcel] and links the sečnja marks without a parcel under it.
@@ -733,14 +786,32 @@ class DatabaseService {
       if (row == null) return {'logs': 0, 'locations': 0};
       final parcel = _parcelFromDb(row);
 
+      final entries = db.logEntries;
+      final batches = db.selectOnly(entries, distinct: true)
+        ..addColumns([entries.batchId])
+        ..where(entries.parcelId.equals(id) & entries.batchId.isNotNull());
+      final batchIds = await batches.map((r) => r.read(entries.batchId)!).get();
+
       final logsDeleted = await (db.delete(
         db.logEntries,
       )..where((t) => t.parcelId.equals(id))).go();
 
+      for (final batchId in batchIds) {
+        await (db.update(
+          db.logBatches,
+        )..where((t) => t.id.equals(batchId))).write(
+          LogBatchesCompanion(
+            logCount: Value(await getBatchLogCount(batchId)),
+            totalVolume: Value(await getBatchTotalVolume(batchId)),
+          ),
+        );
+      }
+
       final locationIds = [
         for (final loc in await getAllLocations())
           if (loc.parcelId == id ||
-              parcel.containsPoint(LatLng(loc.latitude, loc.longitude)))
+              (loc.parcelId == null &&
+                  parcel.containsPoint(LatLng(loc.latitude, loc.longitude))))
             loc.id,
       ];
       final locationsDeleted = locationIds.isEmpty

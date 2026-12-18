@@ -30,8 +30,11 @@ class LocationTracker {
   static const bool _isScreenshotRun = bool.fromEnvironment(
     'GOZDAR_SCREENSHOTS',
   );
+  static const double _minGpsHeadingSpeedMps = 0.5;
+  bool _disposed = false;
   Position? _userPosition;
-  double? _userHeading;
+  double? _compassHeading;
+  double? _gpsHeading;
   StreamSubscription<Position>? _positionSubscription;
   StreamSubscription<CompassEvent>? _compassSubscription;
 
@@ -40,7 +43,7 @@ class LocationTracker {
 
   // Getters
   Position? get userPosition => _userPosition;
-  double? get userHeading => _userHeading;
+  double? get userHeading => _compassHeading ?? _gpsHeading;
 
   LocationTracker({this.onLocationUpdate});
 
@@ -48,15 +51,25 @@ class LocationTracker {
   /// GPS fix or compass turn doesn't rebuild the whole map.
   final ValueNotifier<UserFix?> fix = ValueNotifier(null);
 
+  void _updatePosition(Position position) {
+    _userPosition = position;
+    if (position.speed >= _minGpsHeadingSpeedMps &&
+        position.heading >= 0 &&
+        position.heading < 360) {
+      _gpsHeading = position.heading;
+    }
+    _report();
+  }
+
   void _report() {
     final position = _userPosition;
     if (position != null) {
       fix.value = UserFix(
         LatLng(position.latitude, position.longitude),
-        _userHeading,
+        userHeading,
       );
     }
-    onLocationUpdate?.call(_userPosition, _userHeading);
+    onLocationUpdate?.call(_userPosition, userHeading);
   }
 
   /// Smallest heading change, in degrees, worth redrawing the map for.
@@ -73,12 +86,14 @@ class LocationTracker {
 
   /// Initialize location tracking
   Future<void> initialize() async {
-    if (_isScreenshotRun) return;
+    if (_disposed || _isScreenshotRun) return;
 
     // Check location permission first
     LocationPermission permission = await Geolocator.checkPermission();
+    if (_disposed) return;
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
+      if (_disposed) return;
     }
 
     if (permission == LocationPermission.denied ||
@@ -94,41 +109,43 @@ class LocationTracker {
       final position = await Geolocator.getCurrentPosition(
         locationSettings: GozdarLocationSettings.currentPosition,
       );
-      _userPosition = position;
-      _report();
+      if (_disposed) return;
+      _updatePosition(position);
     } catch (e) {
       debugPrint('Error getting initial position: $e');
     }
 
+    startTracking();
+  }
+
+  /// Start once location permission is available.
+  void startTracking() {
+    if (_disposed || _isScreenshotRun || _positionSubscription != null) return;
     // Start location updates
     _positionSubscription =
         Geolocator.getPositionStream(
           locationSettings: GozdarLocationSettings.stream,
         ).listen(
-          (Position position) {
-            _userPosition = position;
-            // Use GPS heading as fallback if compass is unavailable
-            if (_userHeading == null && position.heading >= 0) {
-              _userHeading = position.heading;
-            }
-            _report();
-          },
+          _updatePosition,
           onError: (error) {
             debugPrint('Location stream error: $error');
           },
         );
 
     // Start compass updates
+    if (_disposed) return;
     _compassSubscription = FlutterCompass.events?.listen(
       (CompassEvent event) {
         // The compass reports many times a second and jitters by fractions
         // of a degree; each report rebuilds the whole map tab. Only report
         // turns big enough to see on the heading marker.
-        if (!headingMoved(_userHeading, event.heading)) return;
-        _userHeading = event.heading;
+        if (!headingMoved(_compassHeading, event.heading)) return;
+        _compassHeading = event.heading;
         _report();
       },
       onError: (error) {
+        _compassHeading = null;
+        _report();
         debugPrint('Compass error: $error');
       },
     );
@@ -136,6 +153,7 @@ class LocationTracker {
 
   /// Dispose of resources
   void dispose() {
+    _disposed = true;
     _compassSubscription?.cancel();
     _positionSubscription?.cancel();
     fix.dispose();

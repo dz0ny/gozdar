@@ -27,6 +27,25 @@ void main() {
   Future<int> addLog({int? batchId}) =>
       service.insertLog(LogEntry(volume: 1, batchId: batchId));
 
+  test('saveBatch commits the batch and all assignments together', () async {
+    final ids = [await addLog(), await addLog()];
+    final batch = LogBatch(totalVolume: 2, logCount: 2);
+
+    await expectLater(
+      service.saveBatch(batch, [ids.first, 999]),
+      throwsStateError,
+    );
+    expect(await service.getAllLogBatches(), isEmpty);
+    expect(await service.getUnassignedLogs(), hasLength(2));
+
+    await service.saveBatch(batch, ids);
+    final saved = (await service.getAllLogBatches()).single;
+    expect(
+      (await service.getLogsByBatch(saved.id)).map((l) => l.id),
+      unorderedEquals(ids),
+    );
+  });
+
   test('deleteAllLogs keeps logs saved in projects', () async {
     final batchId = await addBatch();
     await addLog();

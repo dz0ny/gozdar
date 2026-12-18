@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gozdar/db/app_database.dart';
+import 'package:gozdar/models/log_entry.dart';
 import 'package:gozdar/models/map_location.dart';
 import 'package:gozdar/models/parcel.dart';
 import 'package:gozdar/services/cadastral_service.dart';
@@ -43,6 +44,39 @@ void main() {
   });
 
   tearDown(() => service.resetForTesting());
+
+  test('full import links logs and marks to the imported parcel', () async {
+    await service.insertParcel(square('A', 46, 14, 0.1));
+    await service.importParcelWithData(
+      square('B', 46, 14, 1),
+      [LogEntry(volume: 1)],
+      [mark(46.05, 14.05)],
+      [mark(46.05, 14.05, type: LocationType.point)],
+    );
+
+    final id = (await service.getAllParcels())
+        .singleWhere((p) => p.name == 'B')
+        .id;
+    expect((await service.getAllLogs()).single.parcelId, id);
+    expect(await service.getSecnjaByParcel(id), hasLength(1));
+    expect(await service.getAllLocations(), hasLength(2));
+  });
+
+  test('full import rolls back when the last location fails', () async {
+    final point = mark(46, 14, type: LocationType.point)..id = 42;
+    await expectLater(
+      service.importParcelWithData(
+        square('A', 46, 14, 1),
+        [LogEntry(volume: 1)],
+        [mark(46.05, 14.05)],
+        [point, point],
+      ),
+      throwsA(isA<Exception>()),
+    );
+    expect(await service.getAllParcels(), isEmpty);
+    expect(await service.getAllLogs(), isEmpty);
+    expect(await service.getAllLocations(), isEmpty);
+  });
 
   Future<MapLocation> stored(int id) async =>
       (await service.getAllLocations()).firstWhere((l) => l.id == id);

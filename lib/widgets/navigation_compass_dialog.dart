@@ -98,14 +98,24 @@ class _NavigationCompassDialogState extends State<NavigationCompassDialog> {
     // Subscribe to compass updates
     final compassStream = FlutterCompass.events;
     if (compassStream != null) {
-      _compassSubscription = compassStream.listen((event) {
-        if (mounted && event.heading != null) {
-          setState(() {
-            _currentHeading = event.heading;
-            _compassAccuracy = event.accuracy;
-          });
-        }
-      });
+      _compassSubscription = compassStream.listen(
+        (event) {
+          if (mounted) {
+            setState(() {
+              _currentHeading = event.heading;
+              _compassAccuracy = event.accuracy;
+            });
+          }
+        },
+        onError: (Object error) {
+          if (mounted) {
+            setState(() {
+              _currentHeading = null;
+              _compassAccuracy = null;
+            });
+          }
+        },
+      );
     }
 
     // Ensure location permission before using position APIs

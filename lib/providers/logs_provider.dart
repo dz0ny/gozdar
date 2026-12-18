@@ -199,6 +199,10 @@ class LogsNotifier extends Notifier<LogsState> {
     }
   }
 
+  Future<void> refresh() async {
+    await Future.wait([loadLogEntries(), loadBatches()]);
+  }
+
   // Batch operations
 
   /// Load all batches from database
@@ -222,15 +226,10 @@ class LogsNotifier extends Notifier<LogsState> {
   Future<bool> saveBatch(LogBatch batch) async {
     final db = ref.read(databaseServiceProvider);
     try {
-      // Insert the batch and get its ID
-      final batchId = await db.insertLogBatch(batch);
-
-      // Assign all current unassigned logs to this batch
-      for (final log in state.logEntries) {
-        if (log.id != 0 && log.batchId == null) {
-          await db.assignLogToBatch(log.id, batchId);
-        }
-      }
+      await db.saveBatch(batch, [
+        for (final log in state.logEntries)
+          if (log.id != 0 && log.batchId == null) log.id,
+      ]);
 
       // Reload both logs and batches
       await loadLogEntries();

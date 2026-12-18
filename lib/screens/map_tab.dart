@@ -601,6 +601,8 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
         return null;
       }
 
+      if (!mounted) return null;
+      _locationTracker.startTracking();
       final position = await Geolocator.getCurrentPosition(
         locationSettings: GozdarLocationSettings.currentPosition,
       );

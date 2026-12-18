@@ -428,6 +428,17 @@ void main() {
       ]);
     });
 
+    test('a renamed tree reports an update', () async {
+      final service = server();
+      final parcelId = (await service.receive('abc123')).parcelId!;
+      body = body.replaceFirst('Smreka 1', 'Jelka 1');
+
+      final result = (await service.refreshImported()).single;
+
+      expect(result.outcome, RefreshOutcome.updated);
+      expect(await markNames(parcelId), contains('Jelka 1'));
+    });
+
     test('an unchanged list keeps the logger\'s own deletions', () async {
       final service = server();
       final parcelId = (await service.receive('abc123')).parcelId!;
