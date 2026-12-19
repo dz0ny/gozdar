@@ -1,8 +1,43 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 
+import 'package:latlong2/latlong.dart';
+
 import '../models/map_layer.dart';
+import '../services/region_locator.dart';
 import '../services/tile_cache_service.dart';
+
+/// Whether the other country's orthophoto ([MapLayer.stackFor]) has anything
+/// to draw in [view]. Its box covers much of the neighbour (Croatia's holds
+/// most of Slovenia), so without this check the map loads a second full
+/// screen of empty tiles. True while [regions] is not loaded.
+bool orthoPartnerInView(
+  MapLayer base,
+  LatLngBounds view,
+  RegionLocator regions,
+) {
+  if (MapLayer.stackFor(base).length < 2) return false;
+  if (!regions.isLoaded) return true;
+  // A grid of points over the view; a strip of the other country narrower
+  // than a quarter of the screen can be missed until the next move.
+  const steps = 4;
+  for (var i = 0; i <= steps; i++) {
+    for (var j = 0; j <= steps; j++) {
+      final point = LatLng(
+        view.south + (view.north - view.south) * i / steps,
+        view.west + (view.east - view.west) * j / steps,
+      );
+      final region = regions.regionForPoint(point);
+      final inPartner = base.isCroatian
+          ? region?.isSlovenian ?? false
+          : region != null
+          ? !region.isSlovenian
+          : MapLayer.isCroatianPoint(point, inSlovenia: false);
+      if (inPartner) return true;
+    }
+  }
+  return false;
+}
 
 /// Handles rendering of map tile layers and overlays
 class MapLayerRenderer {
@@ -15,11 +50,16 @@ class MapLayerRenderer {
   /// locally.
   final Set<MapLayerType> excludeOverlays;
 
+  /// Whether to draw the other country's orthophoto with the base
+  /// ([orthoPartnerInView]).
+  final bool drawOrthoPartner;
+
   const MapLayerRenderer({
     required this.baseLayer,
     required this.activeOverlays,
     this.workerUrl,
     this.excludeOverlays = const {},
+    this.drawOrthoPartner = true,
   });
 
   /// Build tile layer for a given layer; [tileBounds] limits the tiles it
@@ -77,7 +117,7 @@ class MapLayerRenderer {
     for (final layer in MapLayer.stackFor(baseLayer))
       if (layer == baseLayer)
         buildTileLayerForLayer(layer)
-      else if (layer.resolveUrlTemplate(workerUrl) != null)
+      else if (drawOrthoPartner && layer.resolveUrlTemplate(workerUrl) != null)
         buildTileLayerForLayer(layer, tileBounds: layer.orthoCoverage),
   ];
 

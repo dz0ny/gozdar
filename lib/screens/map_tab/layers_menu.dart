@@ -7,6 +7,7 @@ extension _LayersMenu on MapTabState {
     ref.read(mapNotifierProvider.notifier).setBaseLayer(newLayer);
     // Base maps are not drawn below zoom 7 (as before).
     _zoomInFor(newLayer, atLeast: 7);
+    unawaited(_syncOrthoPartner());
   }
 
   /// The map shows Croatia, so modes and the selector use Croatian layers.
@@ -39,6 +40,20 @@ extension _LayersMenu on MapTabState {
       croatia: croatia,
     );
     if (other != null) notifier.setBaseLayer(other);
+  }
+
+  /// Draws the other country's orthophoto only while that country is in
+  /// view, so the map does not load two base maps on top of each other.
+  Future<void> _syncOrthoPartner() async {
+    await RegionLocator.instance.ensureLoaded();
+    if (!mounted || !_mapReady) return;
+    final inView = orthoPartnerInView(
+      ref.read(mapNotifierProvider.notifier).currentBaseLayer,
+      _mapController.camera.visibleBounds,
+      RegionLocator.instance,
+    );
+    if (inView == _orthoPartnerInView) return;
+    _setState(() => _orthoPartnerInView = inView);
   }
 
   /// Shows [mode] and returns the layers it shows now.

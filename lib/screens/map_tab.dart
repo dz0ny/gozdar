@@ -179,6 +179,10 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
   /// switching the base map at the border; null before the first.
   bool? _viewInCroatia;
 
+  /// Whether the other country's orthophoto is in view and drawn with the
+  /// base ([orthoPartnerInView]); true until the first check.
+  bool _orthoPartnerInView = true;
+
   /// Prebuilt Vlake polylines, rebuilt in [_refreshVlake] rather than in
   /// [build] so a plain rebuild doesn't re-scan ~78k line bounding boxes.
   List<Polyline> _vlakePolylines = const [];
@@ -781,6 +785,7 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
       activeOverlays: mapProvider.activeOverlays,
       workerUrl: mapProvider.workerUrl,
       excludeOverlays: MapLayer.localOnly,
+      drawOrthoPartner: _orthoPartnerInView,
     );
 
     // Show loading indicator while preferences are loading
