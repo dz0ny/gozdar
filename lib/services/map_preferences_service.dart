@@ -273,7 +273,12 @@ class MapPreferencesService {
     // turning them off afterwards sticks.
     if (prefs.getBool(_keyRoadsInPregled) != true) {
       addRoadsToPregled(modeLayers);
-      if (mode == MapMode.pregled) overlays.add(MapLayerType.glavneCeste);
+      // Camera saves no longer persist this one-time layer change.
+      await saveModes(mode, modeLayers);
+      if (mode == MapMode.pregled) {
+        overlays.add(MapLayerType.glavneCeste);
+        await saveOverlays(overlays);
+      }
       await prefs.setBool(_keyRoadsInPregled, true);
     }
 

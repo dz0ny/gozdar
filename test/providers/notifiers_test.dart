@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gozdar/db/app_database.dart';
+import 'package:gozdar/models/log_batch.dart';
 import 'package:gozdar/models/log_entry.dart';
 import 'package:gozdar/models/secnja_share.dart';
 import 'package:gozdar/providers/logs_provider.dart';
@@ -54,6 +55,16 @@ void main() {
       state.lastAddedId,
       state.logEntries.firstWhere((e) => e.volume == 2).id,
     );
+  });
+
+  test('working volume excludes saved batches after reload', () async {
+    final id = await service.insertLog(LogEntry(volume: 4));
+    await service.saveBatch(LogBatch(totalVolume: 4, logCount: 1), [id]);
+    final notifier = container.read(logsNotifierProvider.notifier);
+    await until(() => !notifier.isLoading);
+    expect(notifier.totalVolume, 0);
+    expect(await notifier.addLogEntry(LogEntry(volume: 1.25)), isTrue);
+    expect(notifier.totalVolume, 1.25);
   });
 
   test('a focus request is handed out once', () async {

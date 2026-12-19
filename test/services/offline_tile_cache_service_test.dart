@@ -68,6 +68,32 @@ void main() {
       expect(await file.readAsBytes(), orderedEquals(bytes));
     });
 
+    test('rebuilds the manifest from SQLite after downloads', () async {
+      const styleHash = 'download';
+      final bytes = Uint8List.fromList([1, 2]);
+      await cache.putTile(styleHash, 10, 1, 2, bytes);
+      await cache.putTile(styleHash, 10, 1, 3, bytes);
+
+      final file = File('${tempDir.path}/$styleHash/manifest.txt');
+      expect(await file.exists(), isFalse);
+      cache.resetForTesting();
+      cache.setBaseDirForTesting(tempDir.path);
+      expect(await cache.loadManifest(styleHash), {'10/1/2', '10/1/3'});
+      expect(await cache.listTilesForStyle(styleHash), hasLength(2));
+    });
+
+    test('writes invalidate warm tiles and leave new bytes on disk', () async {
+      const styleHash = 'overwrite';
+      final bytes = Uint8List.fromList([1, 2]);
+      await cache.putTile(styleHash, 10, 1, 2, bytes);
+      bytes[0] = 3;
+      expect(await cache.getRawTile(styleHash, 10, 1, 2), [1, 2]);
+
+      await cache.putTile(styleHash, 10, 1, 2, bytes);
+      bytes[0] = 4;
+      expect(await cache.getRawTile(styleHash, 10, 1, 2), [3, 2]);
+    });
+
     test('serves warm reads from memory cache', () async {
       const styleHash = 'style02';
       final bytes = Uint8List.fromList(List<int>.generate(64, (i) => 255 - i));

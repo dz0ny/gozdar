@@ -319,6 +319,7 @@ class _ParcelEditorState extends State<ParcelEditor> {
       urlTemplate: urlTemplate,
       maxZoom: MapLayer.appMaxZoom,
       maxNativeZoom: layer.nativeMaxZoom,
+      minZoom: layer.firstTileZoom,
       tileBounds: tileBounds,
       tileProvider: _tileCacheService.getGeneralTileProvider(),
       userAgentPackageName: 'dev.dz0ny.gozdar',

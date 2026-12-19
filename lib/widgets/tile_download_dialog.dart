@@ -59,10 +59,9 @@ class _TileDownloadDialogState extends State<TileDownloadDialog> {
     if (_downloadableLayers.isEmpty) {
       return widget.currentZoom.clamp(1, 1).toInt();
     }
-    final minLayerZoom = _downloadableLayers
-        .map((layer) => layer.downloadMaxZoom)
+    return _downloadableLayers
+        .map((layer) => layer.downloadMinZoom(widget.currentZoom))
         .reduce((a, b) => a < b ? a : b);
-    return widget.currentZoom.clamp(1, minLayerZoom).toInt();
   }
 
   int get _maxZoom {
@@ -155,7 +154,7 @@ class _TileDownloadDialogState extends State<TileDownloadDialog> {
           sum +
           _tileCacheService.estimateTileCount(
             bounds: widget.bounds,
-            minZoom: widget.currentZoom.clamp(1, layer.downloadMaxZoom).toInt(),
+            minZoom: layer.downloadMinZoom(widget.currentZoom),
             maxZoom: layer.downloadMaxZoom,
           ),
     );
@@ -188,22 +187,13 @@ class _TileDownloadDialogState extends State<TileDownloadDialog> {
               (layer) => TileDownloadRequest(
                 isSlovenian: layer.isSlovenian,
                 urlTemplate: layer.resolveUrlTemplate(_workerUrl)!,
-                minZoom: widget.currentZoom
-                    .clamp(1, layer.downloadMaxZoom)
-                    .toInt(),
+                minZoom: layer.downloadMinZoom(widget.currentZoom),
                 maxZoom: layer.downloadMaxZoom,
                 layerName: layer.name,
               ),
             )
             .toList(),
         bounds: widget.bounds,
-        onProgress: (progress) {
-          if (mounted) {
-            setState(() {
-              _downloadProgress = progress;
-            });
-          }
-        },
       );
 
       await _loadCacheStats();

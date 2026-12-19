@@ -304,11 +304,10 @@ class OfflineTileCacheService {
 
     _manifests[styleHash] ??= {};
     _manifests[styleHash]!.add(_tileKey(z, x, y));
-    await _writeManifest(base, styleHash, _manifests[styleHash]!);
-    _rememberTile(
-      '$styleHash/${_tileKey(z, x, y)}',
-      CachedTileData(bytes: bytes, contentType: resolvedContentType),
-    );
+    final removed = _tileMemoryCache.remove('$styleHash/${_tileKey(z, x, y)}');
+    if (removed != null) {
+      _tileMemoryBytes -= removed.bytes.length;
+    }
   }
 
   Future<void> putRawTile(

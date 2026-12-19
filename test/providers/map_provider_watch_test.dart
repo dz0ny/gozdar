@@ -47,6 +47,27 @@ void main() {
     expect(check(), isTrue);
   }
 
+  test('camera saves write only position, zoom and rotation', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await provider.loadPreferences();
+    final before = {for (final key in prefs.getKeys()) key: prefs.get(key)};
+    await prefs.setString('map_worker_url', 'custom');
+    await provider.saveMapState(
+      center: const LatLng(46, 14),
+      zoom: 16.25,
+      rotation: 30,
+    );
+    expect(prefs.getDouble('map_latitude'), 46);
+    expect(prefs.getDouble('map_longitude'), 14);
+    expect(prefs.getDouble('map_zoom'), 16.25);
+    expect(prefs.getDouble('map_rotation'), 30);
+    expect(prefs.getString('map_worker_url'), 'custom');
+    expect(prefs.getKeys(), hasLength(before.length + 5));
+    for (final entry in before.entries) {
+      expect(prefs.get(entry.key), entry.value);
+    }
+  });
+
   const square = [
     LatLng(46.0, 14.0),
     LatLng(46.0, 14.001),

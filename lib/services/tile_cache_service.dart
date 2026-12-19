@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -13,6 +14,41 @@ import 'offline_tile_cache_service.dart';
 import 'tile_download_service.dart';
 import 'tile_math_service.dart';
 
+/// Keep counters exact while limiting progress repaints to four per second.
+class TileProgressNotifier extends ValueNotifier<TileDownloadVisualState> {
+  TileProgressNotifier() : super(const TileDownloadVisualState());
+
+  Timer? _timer;
+  bool _pending = false;
+
+  @override
+  void notifyListeners() {
+    if (!value.isDownloading) {
+      _timer?.cancel();
+      _timer = null;
+      _pending = false;
+    } else if (_timer != null) {
+      _pending = true;
+      return;
+    } else {
+      _timer = Timer(const Duration(milliseconds: 250), () {
+        _timer = null;
+        if (_pending) {
+          _pending = false;
+          notifyListeners();
+        }
+      });
+    }
+    super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+}
+
 /// MeshCore-style offline tile cache wrapper for browsing + predownload.
 class TileCacheService {
   static final TileCacheService _instance = TileCacheService._internal();
@@ -26,8 +62,7 @@ class TileCacheService {
   static late final Client _httpClient;
   static _WmsAwareTileProvider? _tileProvider;
   static final Map<String, _WmsAwareTileProvider> _headeredTileProviders = {};
-  static final ValueNotifier<TileDownloadVisualState> _downloadVisualState =
-      ValueNotifier(const TileDownloadVisualState());
+  static final _downloadVisualState = TileProgressNotifier();
 
   final OfflineTileCacheService _offlineCache =
       OfflineTileCacheService.instance;

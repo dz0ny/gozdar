@@ -96,11 +96,10 @@ class LogsNotifier extends Notifier<LogsState> {
     try {
       // Only load logs that are not assigned to a batch
       final entries = await db.getUnassignedLogs();
-      final total = await db.getTotalVolume();
       if (!ref.mounted) return;
       state = state.copyWith(
         logEntries: entries,
-        totalVolume: total,
+        totalVolume: entries.fold<double>(0, (sum, log) => sum + log.volume),
         isLoading: false,
       );
     } catch (e) {

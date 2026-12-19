@@ -26,6 +26,13 @@ void main() {
     );
     expect(first.overlays, contains(MapLayerType.glavneCeste));
 
+    final reopened = await MapPreferencesService().loadAll();
+    expect(reopened.overlays, contains(MapLayerType.glavneCeste));
+    expect(
+      reopened.modeLayers[MapMode.pregled]!.overlays,
+      contains(MapLayerType.glavneCeste),
+    );
+
     // Turned off afterwards, they stay off.
     await MapPreferencesService().saveModes(MapMode.pregled, {
       MapMode.pregled: (

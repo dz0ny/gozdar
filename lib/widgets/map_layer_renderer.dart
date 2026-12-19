@@ -75,7 +75,7 @@ class MapLayerRenderer {
       urlTemplate: urlTemplate,
       maxZoom: MapLayer.appMaxZoom,
       maxNativeZoom: layer.nativeMaxZoom,
-      minZoom: layer.minZoom,
+      minZoom: layer.firstTileZoom,
       tileBounds: tileBounds,
       tileProvider: tileCacheService.getTileProviderFor(layer),
       userAgentPackageName: 'dev.dz0ny.gozdar',

@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../models/map_layer.dart';
 import '../services/drone_mosaic_service.dart';
+import '../services/region_locator.dart';
 import 'map_layer_renderer.dart';
 import '../l10n/l10n.dart';
 
@@ -57,10 +58,19 @@ class ParcelMapPreview extends StatelessWidget {
     this.mosaic,
   });
 
+  @visibleForTesting
+  static ResizeImage previewImage(FileImage image, Size size, double scale) =>
+      ResizeImage(
+        image,
+        width: (size.width * scale).ceil(),
+        height: (size.height * scale).ceil(),
+        policy: ResizeImagePolicy.fit,
+      );
+
   /// Build base + overlay tile layers, falling back to ESRI World Imagery if
   /// the current base layer can't resolve (e.g. a Slovenian layer with no
   /// worker URL configured) so the preview never crashes.
-  List<TileLayer> _tileLayers() {
+  List<TileLayer> _tileLayers(LatLngBounds bounds) {
     final resolvableBase = baseLayer.resolveUrlTemplate(workerUrl) != null
         ? baseLayer
         : MapLayer.esriWorldImagery;
@@ -70,6 +80,9 @@ class ParcelMapPreview extends StatelessWidget {
       baseLayer: resolvableBase,
       activeOverlays: activeOverlays,
       workerUrl: workerUrl,
+      drawOrthoPartner:
+          interactive ||
+          orthoPartnerInView(resolvableBase, bounds, RegionLocator.instance),
       excludeOverlays: MapLayer.localOnly,
     );
     return renderer.getAllTileLayers();
@@ -105,15 +118,30 @@ class ParcelMapPreview extends StatelessWidget {
             ),
           ),
           children: [
-            ..._tileLayers(),
+            ..._tileLayers(bounds),
             if (mosaic != null)
-              OverlayImageLayer(
-                overlayImages: [
-                  OverlayImage(
-                    bounds: LatLngBounds(mosaic!.southWest, mosaic!.northEast),
-                    imageProvider: FileImage(mosaic!.image),
-                  ),
-                ],
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final image = FileImage(mosaic!.image);
+                  final mosaicBounds = LatLngBounds(
+                    mosaic!.southWest,
+                    mosaic!.northEast,
+                  );
+                  return OverlayImageLayer(
+                    overlayImages: [
+                      OverlayImage(
+                        bounds: mosaicBounds,
+                        imageProvider: interactive
+                            ? image
+                            : previewImage(
+                                image,
+                                constraints.biggest,
+                                MediaQuery.devicePixelRatioOf(context),
+                              ),
+                      ),
+                    ],
+                  );
+                },
               ),
             PolygonLayer(
               polygons: [

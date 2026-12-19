@@ -158,6 +158,15 @@ class MapParcelsWorker {
   static List<Int32List> outerRingsForTesting(Uint8List poly) =>
       _WorkerState.outerRings(poly);
 
+  @visibleForTesting
+  static Iterable<String> categoryKeysForTesting(Iterable<String> parcels) {
+    final state = _WorkerState();
+    for (final parcel in parcels) {
+      state._category(1, parcel);
+    }
+    return state._categories.keys;
+  }
+
   Future<SendPort> _start() async {
     final ready = Completer<SendPort>();
     _replies.listen((msg) {
@@ -377,7 +386,7 @@ class _WorkerState {
 
   int _category(int sifko, String parcela) {
     if (parcela.isEmpty) return -1;
-    return _categories.putIfAbsent('$sifko/$parcela', () {
+    final category = _categories.putIfAbsent('$sifko/$parcela', () {
       try {
         final c = OwnerLookupService.categoryOfRows([
           for (final q in _publicQueries) ...q.select([sifko, parcela]),
@@ -388,6 +397,10 @@ class _WorkerState {
         return -1;
       }
     });
+    if (_categories.length > MapParcelsWorker._decodedCap) {
+      _categories.remove(_categories.keys.first);
+    }
+    return category;
   }
 
   void _configure(_Config config) {

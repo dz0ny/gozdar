@@ -10,6 +10,7 @@ import '../widgets/location_pointer.dart';
 
 /// Handles rendering of various map markers
 class MapMarkerRenderer {
+  static const minMarkerZoom = 15.0;
   final double currentZoom;
   final List<MapLocation> locations;
   final List<Parcel> parcels;
@@ -38,7 +39,7 @@ class MapMarkerRenderer {
 
   /// Check if markers should be visible at current zoom
   bool get showMarkers {
-    return currentZoom >= 15; // Standard Web Mercator threshold
+    return currentZoom >= minMarkerZoom; // Standard Web Mercator threshold
   }
 
   /// Get dynamic marker size based on zoom level

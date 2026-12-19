@@ -32,6 +32,7 @@ import '../services/drone_settings.dart';
 import '../services/kml_service.dart';
 import '../services/map_preferences_service.dart';
 import '../services/owner_lookup_service.dart';
+import '../services/region_locator.dart';
 import '../services/secnja_share_flow.dart';
 import '../services/si_valuation_service.dart';
 import '../services/auction_service.dart';
@@ -92,6 +93,7 @@ class _ParcelDetailScreenState extends ConsumerState<ParcelDetailScreen> {
   void initState() {
     super.initState();
     _parcel = widget.parcel;
+    RegionLocator.instance.ensureLoaded();
     _loadLocationsInParcel().then((_) => _refreshImportedTrees());
     _loadLogsInParcel();
     _reloadCut();

@@ -143,6 +143,12 @@ class Auction {
 /// once a day and kept on disk.
 class AuctionService extends ChangeNotifier {
   AuctionService._();
+
+  @visibleForTesting
+  AuctionService.forTesting(List<Auction> auctions) {
+    _setAuctions(auctions, DateTime.now());
+  }
+
   static final AuctionService instance = AuctionService._();
 
   static const _listUrl = 'https://api.sodnedrazbe.si/public/publication/list';
@@ -174,12 +180,17 @@ class AuctionService extends ChangeNotifier {
   /// Looks up outlines in the offline regions; again only when the set of
   /// downloaded regions changed. Cheap: one indexed query per parcel.
   void refreshOutlines() {
+    if (_updateOutlines()) notifyListeners();
+  }
+
+  bool _updateOutlines() {
+    if (!_visible) return false;
     final lookup = ParcelLookupService.instance;
     final files = lookup.loadedFiles;
     if (_outlinedFiles != null &&
         _outlinedFiles!.length == files.length &&
         _outlinedFiles!.containsAll(files)) {
-      return;
+      return false;
     }
     _outlinedFiles = files;
     _outlines = [
@@ -189,7 +200,7 @@ class AuctionService extends ChangeNotifier {
           _byParcel[key]!.first.parcela,
         ),
     ];
-    notifyListeners();
+    return true;
   }
 
   /// Whether the auctions layer is on (map layer selector).
@@ -198,11 +209,14 @@ class AuctionService extends ChangeNotifier {
   Future<void> loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
     _visible = prefs.getBool(_visibleKey) ?? false;
+    // Auctions loaded before the setting was read have no outlines yet.
+    if (_byParcel.isNotEmpty) refreshOutlines();
   }
 
   Future<void> setVisible(bool visible) async {
     if (_visible == visible) return;
     _visible = visible;
+    _updateOutlines();
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_visibleKey, visible);
@@ -283,7 +297,7 @@ class AuctionService extends ChangeNotifier {
     }
     _byParcel = byParcel;
     _outlinedFiles = null;
-    refreshOutlines();
+    _updateOutlines();
     notifyListeners();
   }
 

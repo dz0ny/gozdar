@@ -96,6 +96,19 @@ const double _offlineKatasterMinZoom = 15.0;
 /// outline zoom so labels don't crowd the map until zoomed in close.
 const double _offlineKatasterLabelMinZoom = 17.0;
 
+bool _crossesOverlayZoom(double from, double to) {
+  bool crosses(double t) => (from < t) != (to < t);
+  return crosses(_offlineKatasterMinZoom) ||
+      crosses(_offlineKatasterLabelMinZoom) ||
+      crosses(_vlakeMinZoom);
+}
+
+bool shouldApplyMapZoom(double from, double to) =>
+    (from - to).abs() >= 0.25 ||
+    _crossesOverlayZoom(from, to) ||
+    (from < MapMarkerRenderer.minMarkerZoom) !=
+        (to < MapMarkerRenderer.minMarkerZoom);
+
 /// Gold of the court auctions layer.
 const _auctionGold = Color(0xFFFFB300);
 
@@ -126,6 +139,9 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
 
   // User location tracking
   late final LocationTracker _locationTracker;
+  late final AppLifecycleListener _lifecycle;
+  bool _mapVisible = false;
+  bool _paused = false;
   late final MapDialogManager _dialogManager;
 
   // Current zoom level for dynamic marker sizing
@@ -483,7 +499,7 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
           child: TileDownloadDialog(
             layers: [mapProvider.currentBaseLayer, ...activeOverlayLayers],
             bounds: bounds,
-            currentZoom: _currentZoom.toInt(),
+            currentZoom: _mapController.camera.zoom.toInt(),
           ),
         ),
       ),
@@ -500,6 +516,18 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
     // No setState per fix: UserLocationLayer and NavigationLineLayer listen
     // to the tracker themselves, so GPS and compass don't rebuild this tab.
     _locationTracker = LocationTracker();
+    _paused =
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused;
+    _lifecycle = AppLifecycleListener(
+      onPause: () {
+        _paused = true;
+        _locationTracker.pauseTracking();
+      },
+      onResume: () {
+        _paused = false;
+        if (_mapVisible) _locationTracker.startTracking();
+      },
+    );
     _dialogManager = MapDialogManager(
       context: context,
       onDeleteLocation: _showDeleteLocationDialog,
@@ -508,6 +536,18 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
     );
     _initializeData();
     _initializeLocationTracking();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // StatefulShellRoute.indexedStack disables tickers on inactive branches.
+    _mapVisible = TickerMode.valuesOf(context).enabled;
+    if (_mapVisible && !_paused) {
+      _locationTracker.startTracking();
+    } else {
+      _locationTracker.pauseTracking();
+    }
   }
 
   /// Initialize data loading from provider
@@ -538,6 +578,7 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
     AuctionService.instance.removeListener(_onAuctionsChanged);
     _offlineZoomDebounce?.cancel();
     _cameraSettleDebounce?.cancel();
+    _lifecycle.dispose();
     _locationTracker.dispose();
     _camera.dispose();
     _mapController.dispose();
@@ -606,7 +647,7 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
       }
 
       if (!mounted) return null;
-      _locationTracker.startTracking();
+      _locationTracker.onPermissionResult(permission);
       final position = await Geolocator.getCurrentPosition(
         locationSettings: GozdarLocationSettings.currentPosition,
       );
@@ -819,156 +860,157 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
       body: Stack(
         children: [
           // Map widget
-          ValueListenableBuilder<TileDownloadVisualState>(
-            valueListenable: _tileCacheService.downloadVisualStateListenable,
-            builder: (context, downloadState, _) => FlutterMap(
-              mapController: _mapController,
-              options: MapOptions(
-                crs: const Epsg3857(),
-                initialCenter: mapProvider.center,
-                initialZoom: mapProvider.zoom,
-                initialRotation: mapProvider.rotation,
-                minZoom: MapLayerRenderer.mapMinZoom,
-                maxZoom: MapLayer.appMaxZoom,
-                // Move to saved position when map is ready
-                onMapReady: () {
-                  _mapReady = true;
-                  _mapController.moveAndRotate(
-                    mapProvider.center,
-                    mapProvider.zoom,
-                    mapProvider.rotation,
+          FlutterMap(
+            mapController: _mapController,
+            options: MapOptions(
+              crs: const Epsg3857(),
+              initialCenter: mapProvider.center,
+              initialZoom: mapProvider.zoom,
+              initialRotation: mapProvider.rotation,
+              minZoom: MapLayerRenderer.mapMinZoom,
+              maxZoom: MapLayer.appMaxZoom,
+              // Move to saved position when map is ready
+              onMapReady: () {
+                _mapReady = true;
+                _mapController.moveAndRotate(
+                  mapProvider.center,
+                  mapProvider.zoom,
+                  mapProvider.rotation,
+                );
+                // A share link opened before the map existed.
+                final focus = mapProvider.takePendingFocus();
+                if (focus != null) _fitTo(focus);
+                if (mounted) {
+                  setState(() {
+                    _visibleBounds = _mapController.camera.visibleBounds;
+                  });
+                  _refreshOfflineParcels();
+                }
+              },
+              onTap: (tapPosition, point) {
+                // While measuring, points are added via the "Dodaj točko"
+                // button using the centre crosshair — tapping the map must
+                // not add points, so panning to aim can't drop one by
+                // accident.
+              },
+              // Handle long press to show action menu as a bottom sheet
+              onLongPress: (tapPosition, point) {
+                if (_measurement.isActive || _secnjaMarking || _pointPlacing) {
+                  return;
+                }
+                _showLongPressMenu(point);
+              },
+              // Save map state when position/zoom/rotation changes
+              onMapEvent: (event) {
+                // A finger on the map takes over from a camera glide.
+                if (_camera.isAnimating &&
+                    event.source != MapEventSource.mapController &&
+                    event.source != MapEventSource.nonRotatedSizeChange) {
+                  _camera.stop();
+                }
+                if (event is MapEventMoveEnd || event is MapEventRotateEnd) {
+                  _cameraSettleDebounce?.cancel();
+                  _onCameraSettled(event.camera);
+                } else if (event is MapEventMove ||
+                    event is MapEventFlingAnimationEnd ||
+                    event is MapEventDoubleTapZoomEnd) {
+                  // No MoveEnd follows these, so settle once they stop;
+                  // a gesture's own MoveEnd cancels this.
+                  _cameraSettleDebounce?.cancel();
+                  final camera = event.camera;
+                  _cameraSettleDebounce = Timer(
+                    const Duration(milliseconds: 250),
+                    () {
+                      if (mounted) _onCameraSettled(camera);
+                    },
                   );
-                  // A share link opened before the map existed.
-                  final focus = mapProvider.takePendingFocus();
-                  if (focus != null) _fitTo(focus);
-                  if (mounted) {
-                    setState(() {
-                      _visibleBounds = _mapController.camera.visibleBounds;
-                    });
-                    _refreshOfflineParcels();
-                  }
-                },
-                onTap: (tapPosition, point) {
-                  // While measuring, points are added via the "Dodaj točko"
-                  // button using the centre crosshair — tapping the map must
-                  // not add points, so panning to aim can't drop one by
-                  // accident.
-                },
-                // Handle long press to show action menu as a bottom sheet
-                onLongPress: (tapPosition, point) {
-                  if (_measurement.isActive ||
-                      _secnjaMarking ||
-                      _pointPlacing) {
-                    return;
-                  }
-                  _showLongPressMenu(point);
-                },
-                // Save map state when position/zoom/rotation changes
-                onMapEvent: (event) {
-                  // A finger on the map takes over from a camera glide.
-                  if (_camera.isAnimating &&
-                      event.source != MapEventSource.mapController &&
-                      event.source != MapEventSource.nonRotatedSizeChange) {
-                    _camera.stop();
-                  }
-                  if (event is MapEventMoveEnd || event is MapEventRotateEnd) {
-                    unawaited(_refreshSecnjaHeader());
-                    _cameraSettleDebounce?.cancel();
-                    _onCameraSettled(event.camera);
-                  } else if (event is MapEventMove ||
-                      event is MapEventFlingAnimationEnd ||
-                      event is MapEventDoubleTapZoomEnd) {
-                    // No MoveEnd follows these, so settle once they stop;
-                    // a gesture's own MoveEnd cancels this.
-                    _cameraSettleDebounce?.cancel();
-                    final camera = event.camera;
-                    _cameraSettleDebounce = Timer(
-                      const Duration(milliseconds: 250),
-                      () {
-                        if (mounted) _onCameraSettled(camera);
-                      },
-                    );
-                  }
-                  // Track zoom level for dynamic marker sizing
-                  if (event.camera.zoom != _currentZoom) {
-                    final prevZoom = _currentZoom;
-                    setState(() {
-                      _currentZoom = event.camera.zoom;
-                      _visibleBounds = event.camera.visibleBounds;
-                    });
-                    _onZoomChanged(prevZoom, event.camera.zoom);
-                  }
-                },
-              ),
-              children: [
-                ...layerRenderer.getAllTileLayers(),
-                // Offline kataster: cadastral parcel outlines from the local DB,
-                // shown instead of the online WMS proxy when an offline parcels
-                // database is loaded.
-                // Public-parcel (javne parcele) category fills, drawn *under* all
-                // outlines and without their own borders. Keeping fills in a
-                // separate lower layer stops a filled parcel from painting over
-                // an adjacent parcel's outline (which looked like doubled lines).
-                if (offlineKataster && _offlineFillPolygons.isNotEmpty)
-                  PolygonLayer(polygons: _offlineFillPolygons),
-                // Cadastral outlines + parcel-number labels, drawn on top of the
-                // fills so every boundary is a single crisp line. Polygons are
-                // prebuilt in _refreshOfflineParcels; drawLabelsLast keeps label
-                // painting from interleaving with polygon painting.
-                if (offlineKataster && _offlineOutlinePolygons.isNotEmpty)
-                  PolygonLayer(
-                    drawLabelsLast: true,
-                    polygons: _offlineOutlinePolygons,
-                  ),
-                // Pink highlight on the parcel under an open long-press sheet.
-                if (_selectedParcel != null)
-                  PolygonLayer(
-                    polygons: [
-                      Polygon(
-                        points: _selectedParcel!.polygon,
-                        color: const Color(0x33E91E63),
-                        borderColor: const Color(0xFFE91E63),
-                        borderStrokeWidth: 3,
+                }
+                // Track zoom level for dynamic marker sizing
+                if (shouldApplyMapZoom(_currentZoom, event.camera.zoom)) {
+                  final prevZoom = _currentZoom;
+                  setState(() {
+                    _currentZoom = event.camera.zoom;
+                    _visibleBounds = event.camera.visibleBounds;
+                  });
+                  _onZoomChanged(prevZoom, event.camera.zoom);
+                }
+              },
+            ),
+            children: [
+              ...layerRenderer.getAllTileLayers(),
+              // Offline kataster: cadastral parcel outlines from the local DB,
+              // shown instead of the online WMS proxy when an offline parcels
+              // database is loaded.
+              // Public-parcel (javne parcele) category fills, drawn *under* all
+              // outlines and without their own borders. Keeping fills in a
+              // separate lower layer stops a filled parcel from painting over
+              // an adjacent parcel's outline (which looked like doubled lines).
+              if (offlineKataster && _offlineFillPolygons.isNotEmpty)
+                PolygonLayer(polygons: _offlineFillPolygons),
+              // Cadastral outlines + parcel-number labels, drawn on top of the
+              // fills so every boundary is a single crisp line. Polygons are
+              // prebuilt in _refreshOfflineParcels; drawLabelsLast keeps label
+              // painting from interleaving with polygon painting.
+              if (offlineKataster && _offlineOutlinePolygons.isNotEmpty)
+                PolygonLayer(
+                  drawLabelsLast: true,
+                  polygons: _offlineOutlinePolygons,
+                ),
+              // Pink highlight on the parcel under an open long-press sheet.
+              if (_selectedParcel != null)
+                PolygonLayer(
+                  polygons: [
+                    Polygon(
+                      points: _selectedParcel!.polygon,
+                      color: const Color(0x33E91E63),
+                      borderColor: const Color(0xFFE91E63),
+                      borderStrokeWidth: 3,
+                    ),
+                  ],
+                ),
+              // The road whose details are open.
+              if (_highlightedRoad.isNotEmpty)
+                PolylineLayer(
+                  polylines: [
+                    for (final line in _highlightedRoad)
+                      Polyline(
+                        points: line,
+                        color: const Color(0xFFE91E63),
+                        strokeWidth: 6,
+                        borderColor: Colors.white,
+                        borderStrokeWidth: 2,
                       ),
-                    ],
-                  ),
-                // The road whose details are open.
-                if (_highlightedRoad.isNotEmpty)
-                  PolylineLayer(
-                    polylines: [
-                      for (final line in _highlightedRoad)
-                        Polyline(
-                          points: line,
-                          color: const Color(0xFFE91E63),
-                          strokeWidth: 6,
-                          borderColor: Colors.white,
-                          borderStrokeWidth: 2,
-                        ),
-                    ],
-                  ),
-                // Mejniki: tappable boundary-point markers, per parcel — only
-                // the parcels toggled on from the long-press menu. Tapping one
-                // navigates to that boundary point (compass), like the saved
-                // parcel mejniki.
-                if (offlineKataster &&
-                    _mejnikiKeys.isNotEmpty &&
-                    _offlineParcels.isNotEmpty)
-                  MarkerLayer(
-                    markers: [
-                      for (final p in _offlineParcels)
-                        if (_mejnikiKeys.contains(
-                          _parcelKey(p.cadastralMunicipality, p.parcelNumber),
-                        ))
-                          for (int i = 0; i < _vertexCount(p.polygon); i++)
-                            _mejnikMarker(p.polygon[i], i + 1, p.parcelNumber),
-                    ],
-                  ),
-                // Embedded Vlake (forest skid-road) overlay. Polylines are
-                // prebuilt in _refreshVlake (viewport-culled with margin).
-                if (vlakeEnabled && _vlakePolylines.isNotEmpty)
-                  PolylineLayer(polylines: _vlakePolylines),
-                if (downloadState.overlays.isNotEmpty)
-                  PolygonLayer(
+                  ],
+                ),
+              // Mejniki: tappable boundary-point markers, per parcel — only
+              // the parcels toggled on from the long-press menu. Tapping one
+              // navigates to that boundary point (compass), like the saved
+              // parcel mejniki.
+              if (offlineKataster &&
+                  _mejnikiKeys.isNotEmpty &&
+                  _offlineParcels.isNotEmpty)
+                MarkerLayer(
+                  markers: [
+                    for (final p in _offlineParcels)
+                      if (_mejnikiKeys.contains(
+                        _parcelKey(p.cadastralMunicipality, p.parcelNumber),
+                      ))
+                        for (int i = 0; i < _vertexCount(p.polygon); i++)
+                          _mejnikMarker(p.polygon[i], i + 1, p.parcelNumber),
+                  ],
+                ),
+              // Embedded Vlake (forest skid-road) overlay. Polylines are
+              // prebuilt in _refreshVlake (viewport-culled with margin).
+              if (vlakeEnabled && _vlakePolylines.isNotEmpty)
+                PolylineLayer(polylines: _vlakePolylines),
+              ValueListenableBuilder<TileDownloadVisualState>(
+                valueListenable:
+                    _tileCacheService.downloadVisualStateListenable,
+                builder: (context, downloadState, _) {
+                  if (downloadState.overlays.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return PolygonLayer(
                     polygons: downloadState.overlays
                         .map(
                           (overlay) => Polygon(
@@ -984,182 +1026,181 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
                           ),
                         )
                         .toList(),
-                  ),
-                // Court auctions in downloaded regions, gold, at every zoom
-                // like the saved parcels.
-                if (AuctionService.instance.visible &&
-                    AuctionService.instance.outlines.isNotEmpty)
-                  PolygonLayer(
-                    polygons: [
-                      for (final p in AuctionService.instance.outlines)
-                        Polygon(
-                          points: p.polygon,
-                          color: _auctionGold.withValues(alpha: 0.35),
-                          borderColor: _auctionGold,
-                          borderStrokeWidth: 3.0,
-                        ),
-                    ],
-                  ),
-                // Saved parcels as polygons
-                if (mapProvider.parcels.isNotEmpty)
-                  PolygonLayer(
-                    polygons: mapProvider.parcels
-                        .map(
-                          (parcel) => Polygon(
-                            points: parcel.polygon,
-                            color: Colors.green.withValues(alpha: 0.2),
-                            borderColor: Colors.green,
-                            borderStrokeWidth: 2.0,
-                          ),
-                        )
-                        .toList(),
-                  ),
-
-                // Queried parcel preview: theme tan with a thick dashed border,
-                // so green always means "my parcel". Skipped when an offline
-                // parcels DB is loaded — the red offline kataster outline
-                // already shows it.
-                if (!offlineKataster &&
-                    _previewParcel != null &&
-                    _previewParcel!.polygon.isNotEmpty)
-                  PolygonLayer(
-                    polygons: [
+                  );
+                },
+              ),
+              // Court auctions in downloaded regions, gold, at every zoom
+              // like the saved parcels.
+              if (AuctionService.instance.visible &&
+                  AuctionService.instance.outlines.isNotEmpty)
+                PolygonLayer(
+                  polygons: [
+                    for (final p in AuctionService.instance.outlines)
                       Polygon(
-                        points: _previewParcel!.polygon,
-                        color: previewParcelColor.withValues(alpha: 0.18),
-                        borderColor: previewParcelColor,
-                        borderStrokeWidth: 3.5,
-                        pattern: StrokePattern.dashed(segments: const [12, 6]),
-                      ),
-                    ],
-                  ),
-
-                // Searched parcel (highlighted)
-                if (_searchedParcel != null &&
-                    _searchedParcel!.polygon.isNotEmpty)
-                  PolygonLayer(
-                    polygons: [
-                      Polygon(
-                        points: _searchedParcel!.polygon,
-                        color: Colors.blue.withValues(alpha: 0.3),
-                        borderColor: Colors.blue,
+                        points: p.polygon,
+                        color: _auctionGold.withValues(alpha: 0.35),
+                        borderColor: _auctionGold,
                         borderStrokeWidth: 3.0,
-                        label: L10n.current.mapTabParcelLabel(
-                          _searchedParcel!.label,
-                        ),
-                        labelStyle: const TextStyle(
-                          color: Colors.blue,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                          shadows: [Shadow(color: Colors.white, blurRadius: 2)],
-                        ),
                       ),
-                    ],
-                  ),
-                // Area fill (no border here — the casing+border is drawn as a
-                // closed polyline below so it gets the white underlay too).
-                if (_measurement.tool == _MeasurementTool.area &&
-                    _measurement.points.length >= 3)
-                  PolygonLayer(
-                    polygons: [
-                      Polygon(
-                        points: _measurement.points,
-                        color: Colors.deepPurple.withValues(alpha: 0.18),
-                        borderStrokeWidth: 0,
-                      ),
-                    ],
-                  ),
-                // Measurement line/border with a white casing underneath so it
-                // stays visible over orthophoto imagery. The wider white line is
-                // listed first, the coloured line on top.
-                if (_measurement.points.length >= 2)
-                  Builder(
-                    builder: (ctx) {
-                      final isArea = _measurement.tool == _MeasurementTool.area;
-                      final color = isArea ? Colors.deepPurple : Colors.teal;
-                      // For an area, close the ring so the border is continuous.
-                      final linePoints =
-                          (isArea && _measurement.points.length >= 3)
-                          ? [..._measurement.points, _measurement.points.first]
-                          : _measurement.points;
-                      return PolylineLayer(
-                        polylines: [
-                          Polyline(
-                            points: linePoints,
-                            color: Colors.white,
-                            strokeWidth: 7,
-                          ),
-                          Polyline(
-                            points: linePoints,
-                            color: color,
-                            strokeWidth: 3.5,
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                // All markers using the unified renderer
-                MarkerLayer(markers: markerRenderer.getAllMarkers()),
-                UserLocationLayer(
-                  fix: _locationTracker.fix,
-                  size: markerRenderer.getMarkerSize(30),
-                  color: Theme.of(context).colorScheme.primary,
+                  ],
                 ),
-                if (_measurement.points.isNotEmpty)
-                  MarkerLayer(markers: _measurementMarkers()),
-                // Navigation target line (from user to target)
-                if (mapProvider.navigationTarget != null)
-                  NavigationLineLayer(
-                    fix: _locationTracker.fix,
-                    target: mapProvider.navigationTarget!.location,
-                  ),
-                // Navigation target marker
-                if (mapProvider.navigationTarget != null)
-                  Builder(
-                    builder: (ctx) {
-                      final navSize = _getMarkerSize(34, mapProvider);
-                      final navIconSize = _getMarkerSize(20, mapProvider);
-                      final navBorderWidth = _getMarkerSize(2, mapProvider);
-                      return MarkerLayer(
-                        markers: [
-                          Marker(
-                            point: mapProvider.navigationTarget!.location,
-                            width: navSize,
-                            height: navSize,
-                            child: GestureDetector(
-                              onTap: showCompassForTarget,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.orange,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: Colors.white,
-                                    width: navBorderWidth,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.3,
-                                      ),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: Icon(
-                                  Icons.navigation,
+              // Saved parcels as polygons
+              if (mapProvider.parcels.isNotEmpty)
+                PolygonLayer(
+                  polygons: mapProvider.parcels
+                      .map(
+                        (parcel) => Polygon(
+                          points: parcel.polygon,
+                          color: Colors.green.withValues(alpha: 0.2),
+                          borderColor: Colors.green,
+                          borderStrokeWidth: 2.0,
+                        ),
+                      )
+                      .toList(),
+                ),
+
+              // Queried parcel preview: theme tan with a thick dashed border,
+              // so green always means "my parcel". Skipped when an offline
+              // parcels DB is loaded — the red offline kataster outline
+              // already shows it.
+              if (!offlineKataster &&
+                  _previewParcel != null &&
+                  _previewParcel!.polygon.isNotEmpty)
+                PolygonLayer(
+                  polygons: [
+                    Polygon(
+                      points: _previewParcel!.polygon,
+                      color: previewParcelColor.withValues(alpha: 0.18),
+                      borderColor: previewParcelColor,
+                      borderStrokeWidth: 3.5,
+                      pattern: StrokePattern.dashed(segments: const [12, 6]),
+                    ),
+                  ],
+                ),
+
+              // Searched parcel (highlighted)
+              if (_searchedParcel != null &&
+                  _searchedParcel!.polygon.isNotEmpty)
+                PolygonLayer(
+                  polygons: [
+                    Polygon(
+                      points: _searchedParcel!.polygon,
+                      color: Colors.blue.withValues(alpha: 0.3),
+                      borderColor: Colors.blue,
+                      borderStrokeWidth: 3.0,
+                      label: L10n.current.mapTabParcelLabel(
+                        _searchedParcel!.label,
+                      ),
+                      labelStyle: const TextStyle(
+                        color: Colors.blue,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        shadows: [Shadow(color: Colors.white, blurRadius: 2)],
+                      ),
+                    ),
+                  ],
+                ),
+              // Area fill (no border here — the casing+border is drawn as a
+              // closed polyline below so it gets the white underlay too).
+              if (_measurement.tool == _MeasurementTool.area &&
+                  _measurement.points.length >= 3)
+                PolygonLayer(
+                  polygons: [
+                    Polygon(
+                      points: _measurement.points,
+                      color: Colors.deepPurple.withValues(alpha: 0.18),
+                      borderStrokeWidth: 0,
+                    ),
+                  ],
+                ),
+              // Measurement line/border with a white casing underneath so it
+              // stays visible over orthophoto imagery. The wider white line is
+              // listed first, the coloured line on top.
+              if (_measurement.points.length >= 2)
+                Builder(
+                  builder: (ctx) {
+                    final isArea = _measurement.tool == _MeasurementTool.area;
+                    final color = isArea ? Colors.deepPurple : Colors.teal;
+                    // For an area, close the ring so the border is continuous.
+                    final linePoints =
+                        (isArea && _measurement.points.length >= 3)
+                        ? [..._measurement.points, _measurement.points.first]
+                        : _measurement.points;
+                    return PolylineLayer(
+                      polylines: [
+                        Polyline(
+                          points: linePoints,
+                          color: Colors.white,
+                          strokeWidth: 7,
+                        ),
+                        Polyline(
+                          points: linePoints,
+                          color: color,
+                          strokeWidth: 3.5,
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              // All markers using the unified renderer
+              MarkerLayer(markers: markerRenderer.getAllMarkers()),
+              UserLocationLayer(
+                fix: _locationTracker.fix,
+                size: markerRenderer.getMarkerSize(30),
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              if (_measurement.points.isNotEmpty)
+                MarkerLayer(markers: _measurementMarkers()),
+              // Navigation target line (from user to target)
+              if (mapProvider.navigationTarget != null)
+                NavigationLineLayer(
+                  fix: _locationTracker.fix,
+                  target: mapProvider.navigationTarget!.location,
+                ),
+              // Navigation target marker
+              if (mapProvider.navigationTarget != null)
+                Builder(
+                  builder: (ctx) {
+                    final navSize = _getMarkerSize(34, mapProvider);
+                    final navIconSize = _getMarkerSize(20, mapProvider);
+                    final navBorderWidth = _getMarkerSize(2, mapProvider);
+                    return MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: mapProvider.navigationTarget!.location,
+                          width: navSize,
+                          height: navSize,
+                          child: GestureDetector(
+                            onTap: showCompassForTarget,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: Colors.orange,
+                                shape: BoxShape.circle,
+                                border: Border.all(
                                   color: Colors.white,
-                                  size: navIconSize,
+                                  width: navBorderWidth,
                                 ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.3),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Icon(
+                                Icons.navigation,
+                                color: Colors.white,
+                                size: navIconSize,
                               ),
                             ),
                           ),
-                        ],
-                      );
-                    },
-                  ),
-              ],
-            ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+            ],
           ),
           // Scrim behind the status bar so the clock and battery stay
           // readable over bright imagery.

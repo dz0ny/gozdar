@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_map/flutter_map.dart' show LatLngBounds;
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
@@ -12,7 +13,9 @@ import 'package:pdf/widgets.dart' as pw;
 import '../models/map_layer.dart';
 import '../services/cadastral_service.dart';
 import '../services/owner_lookup_service.dart';
+import '../services/region_locator.dart';
 import '../services/tile_download_service.dart';
+import '../widgets/map_layer_renderer.dart' show orthoPartnerInView;
 import '../l10n/l10n.dart';
 
 /// Builds a printable PDF for a cadastral parcel: a snapshot of the map
@@ -73,10 +76,14 @@ class ParcelPdfService {
     MapLayer baseLayer,
     Set<MapLayerType> activeOverlays,
     String workerUrl,
+    LatLngBounds bounds,
   ) {
     return [
       // With the neighbouring country's orthophoto, as on the map.
-      ...MapLayer.stackFor(baseLayer),
+      if (orthoPartnerInView(baseLayer, bounds, RegionLocator.instance))
+        ...MapLayer.stackFor(baseLayer)
+      else
+        baseLayer,
       ...MapLayer.overlayLayers.where(
         (layer) =>
             activeOverlays.contains(layer.type) &&
@@ -166,7 +173,15 @@ class ParcelPdfService {
     final tilesPerAxis = 1 << zoom;
 
     // Draw each layer in order; tiles within a layer are fetched in parallel.
-    for (final layer in _layersToRender(baseLayer, activeOverlays, workerUrl)) {
+    await RegionLocator.instance.ensureLoaded();
+    final bounds = LatLngBounds(LatLng(minLat, minLng), LatLng(maxLat, maxLng));
+    final layers = _layersToRender(
+      baseLayer,
+      activeOverlays,
+      workerUrl,
+      bounds,
+    );
+    for (final layer in layers) {
       final template = layer.resolveUrlTemplate(workerUrl);
       if (template == null) continue;
 

@@ -177,6 +177,10 @@ extension _OfflineKataster on MapTabState {
   /// The camera came to rest: save it and re-cull what depends on the
   /// viewport.
   void _onCameraSettled(MapCamera camera) {
+    _offlineZoomDebounce?.cancel();
+    if (_currentZoom != camera.zoom) {
+      _setState(() => _currentZoom = camera.zoom);
+    }
     _saveMapState();
     _visibleBounds = camera.visibleBounds;
     unawaited(
@@ -200,10 +204,7 @@ extension _OfflineKataster on MapTabState {
   /// appear/disappear promptly. Otherwise the refresh is debounced so a
   /// continuous pinch runs at most a few queries instead of one per frame.
   void _onZoomChanged(double from, double to) {
-    bool crosses(double t) => (from < t) != (to < t);
-    if (crosses(_offlineKatasterMinZoom) ||
-        crosses(_offlineKatasterLabelMinZoom) ||
-        crosses(_vlakeMinZoom)) {
+    if (_crossesOverlayZoom(from, to)) {
       _offlineZoomDebounce?.cancel();
       _refreshOfflineParcels();
       _refreshVlake();

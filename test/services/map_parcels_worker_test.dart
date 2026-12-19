@@ -3,11 +3,13 @@ import 'dart:typed_data';
 
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gozdar/services/auction_service.dart';
 import 'package:gozdar/services/map_parcels_worker.dart';
 import 'package:gozdar/services/owner_lookup_service.dart';
 import 'package:gozdar/services/parcel_lookup_service.dart';
 import 'package:gozdar/services/public_parcel_settings.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// A `poly` blob (see [ParcelLookupService]) with one ring of [lonLat] pairs.
@@ -45,6 +47,15 @@ Uint8List _polyRings(List<List<(double, double)>> rings) {
 }
 
 void main() {
+  test('category cache drops the oldest entries above 16000', () {
+    final keys = MapParcelsWorker.categoryKeysForTesting(
+      Iterable.generate(16002, (i) => '$i'),
+    );
+    expect(keys, hasLength(16000));
+    expect(keys.first, '1/2');
+    expect(keys.last, '1/16001');
+  });
+
   late Directory dir;
 
   setUpAll(() {
@@ -125,6 +136,26 @@ void main() {
   });
 
   tearDownAll(() => dir.deleteSync(recursive: true));
+
+  test('hidden auctions stay searchable and get outlines when shown', () async {
+    SharedPreferences.setMockInitialValues({});
+    final sale = Auction(
+      id: '1',
+      publicationId: '1',
+      sifko: 1651,
+      parcela: '100',
+      saleStartAt: DateTime.utc(2027),
+      status: 'waiting_start',
+    );
+    final service = AuctionService.forTesting([sale]);
+    addTearDown(service.dispose);
+    service.refreshOutlines();
+    expect(service.outlines, isEmpty);
+    expect(service.all, [sale]);
+    expect(await service.forParcel(1651, '100'), [sale]);
+    await service.setVisible(true);
+    expect(service.outlines, hasLength(1));
+  });
 
   final bounds = LatLngBounds(
     const LatLng(45.5, 14.4),

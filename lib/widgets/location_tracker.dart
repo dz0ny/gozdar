@@ -32,11 +32,17 @@ class LocationTracker {
   );
   static const double _minGpsHeadingSpeedMps = 0.5;
   bool _disposed = false;
+  bool _paused = false;
+  bool _permissionGranted = false;
   Position? _userPosition;
   double? _compassHeading;
   double? _gpsHeading;
   StreamSubscription<Position>? _positionSubscription;
   StreamSubscription<CompassEvent>? _compassSubscription;
+
+  @visibleForTesting
+  bool get hasSubscriptions =>
+      _positionSubscription != null || _compassSubscription != null;
 
   // Callbacks for state updates
   final Function(Position? position, double? heading)? onLocationUpdate;
@@ -115,12 +121,33 @@ class LocationTracker {
       debugPrint('Error getting initial position: $e');
     }
 
-    startTracking();
+    onPermissionResult(permission);
   }
 
-  /// Start once location permission is available.
+  void onPermissionResult(LocationPermission permission) {
+    _permissionGranted =
+        permission == LocationPermission.always ||
+        permission == LocationPermission.whileInUse;
+    if (!_paused) startTracking();
+  }
+
+  void pauseTracking() {
+    _paused = true;
+    _positionSubscription?.cancel();
+    _positionSubscription = null;
+    _compassSubscription?.cancel();
+    _compassSubscription = null;
+  }
+
+  /// Resume only after the existing permission flow succeeds.
   void startTracking() {
-    if (_disposed || _isScreenshotRun || _positionSubscription != null) return;
+    _paused = false;
+    if (!_permissionGranted ||
+        _disposed ||
+        _isScreenshotRun ||
+        _positionSubscription != null) {
+      return;
+    }
     // Start location updates
     _positionSubscription =
         Geolocator.getPositionStream(
@@ -154,8 +181,7 @@ class LocationTracker {
   /// Dispose of resources
   void dispose() {
     _disposed = true;
-    _compassSubscription?.cancel();
-    _positionSubscription?.cancel();
+    pauseTracking();
     fix.dispose();
   }
 }

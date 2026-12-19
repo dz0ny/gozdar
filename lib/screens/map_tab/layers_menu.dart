@@ -72,6 +72,7 @@ extension _LayersMenu on MapTabState {
   ModeLayers _afterModeChange() {
     final notifier = ref.read(mapNotifierProvider.notifier);
     _zoomInFor(notifier.currentBaseLayer, atLeast: 7);
+    unawaited(_syncOrthoPartner());
     // The cadastre may have turned on or off without a map event.
     _invalidateOfflineQueryCache();
     _refreshOfflineParcels();

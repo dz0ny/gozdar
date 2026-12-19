@@ -207,6 +207,9 @@ class MapLayer {
 
   int get downloadMaxZoom => nativeMaxZoom;
 
+  int downloadMinZoom(int currentZoom) =>
+      currentZoom.clamp(firstTileZoom.ceil(), downloadMaxZoom);
+
   /// Lowest zoom the worker proxy serves when a layer sets no [minZoom]
   /// (worker/src/tiles.js DEFAULT_MIN_ZOOM). Below it every tile is empty.
   static const double proxyDefaultMinZoom = 15;

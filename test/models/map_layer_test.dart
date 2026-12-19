@@ -251,6 +251,13 @@ void main() {
     expect(MapLayer.openStreetMap.firstTileZoom, 0);
   });
 
+  test('downloads start within the zoom range of each layer', () {
+    expect(MapLayer.sestoji.downloadMinZoom(8), 15);
+    expect(MapLayer.ttn.downloadMinZoom(8), 16);
+    expect(MapLayer.ortofoto.downloadMinZoom(12), 12);
+    expect(MapLayer.dtk50.downloadMinZoom(20), MapLayer.dtk50.downloadMaxZoom);
+  });
+
   test('every base has a counterpart that works across the border', () {
     for (final base in MapLayer.baseLayers) {
       for (final croatia in [true, false]) {

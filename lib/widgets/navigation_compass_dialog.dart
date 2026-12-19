@@ -11,10 +11,20 @@ import '../l10n/l10n.dart';
 import '../services/location_settings.dart';
 import '../utils/formats.dart';
 import 'compass_painter.dart';
+import 'location_tracker.dart';
 
 /// Compass-only navigation dialog (no map)
 /// Shows compass with bearing/distance info to target location
 class NavigationCompassDialog extends StatefulWidget {
+  static bool shouldUpdateCompass(
+    double? heading,
+    double? accuracy,
+    double? nextHeading,
+    double? nextAccuracy,
+  ) =>
+      accuracy != nextAccuracy ||
+      LocationTracker.headingMoved(heading, nextHeading);
+
   final LatLng targetLocation;
   final String targetName;
 
@@ -100,7 +110,13 @@ class _NavigationCompassDialogState extends State<NavigationCompassDialog> {
     if (compassStream != null) {
       _compassSubscription = compassStream.listen(
         (event) {
-          if (mounted) {
+          if (mounted &&
+              NavigationCompassDialog.shouldUpdateCompass(
+                _currentHeading,
+                _compassAccuracy,
+                event.heading,
+                event.accuracy,
+              )) {
             setState(() {
               _currentHeading = event.heading;
               _compassAccuracy = event.accuracy;

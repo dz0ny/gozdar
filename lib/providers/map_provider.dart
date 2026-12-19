@@ -170,7 +170,10 @@ class MapNotifier extends Notifier<MapState> {
     _center = center;
     _zoom = zoom;
     _rotation = rotation;
-    await _savePreferences();
+    final prefs = ref.read(mapPreferencesServiceProvider);
+    await prefs.savePosition(center.latitude, center.longitude);
+    await prefs.saveZoom(zoom);
+    await prefs.saveRotation(rotation);
   }
 
   /// Switch base layer
