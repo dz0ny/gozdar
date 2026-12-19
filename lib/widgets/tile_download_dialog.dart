@@ -873,6 +873,7 @@ class _TileDownloadDialogState extends State<TileDownloadDialog> {
   }
 
   Widget _buildTileEstimate() {
+    final count = _estimatedTileCount;
     final colorScheme = Theme.of(context).colorScheme;
     return Card(
       color: colorScheme.surfaceContainerHighest,
@@ -884,8 +885,8 @@ class _TileDownloadDialogState extends State<TileDownloadDialog> {
         ),
         subtitle: Text(
           context.l10n.mapwEstimatedTilesAndSize(
-            _estimatedTileCount,
-            _formatBytes(_estimatedTileCount * _avgTileBytes),
+            count,
+            _formatBytes(count * _avgTileBytes),
           ),
           style: TextStyle(color: colorScheme.onSurfaceVariant),
         ),

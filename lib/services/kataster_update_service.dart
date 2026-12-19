@@ -308,6 +308,7 @@ class KatasterUpdateService {
   }
 
   Future<KatasterUpdate?> _check(bool force) async {
+    await ParcelLookupService.instance.ready;
     await init();
     final prefs = _prefs!;
     final now = clock();
@@ -356,6 +357,7 @@ class KatasterUpdateService {
   /// network the saved manifest answers, and the network is left alone for
   /// [hashRetryAfter]. Null when no manifest lists the file. Never throws.
   Future<String?> trustedSha256(String fileName) async {
+    await ParcelLookupService.instance.ready;
     await init();
     final now = clock();
     final at = _manifestFetchedAt;
@@ -394,6 +396,7 @@ class KatasterUpdateService {
   }
 
   Future<bool> _applyPending() async {
+    await ParcelLookupService.instance.ready;
     final update = _update;
     if (update == null || update.isEmpty) return false;
     applying.value = true;

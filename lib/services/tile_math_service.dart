@@ -149,13 +149,48 @@ class TileMathService {
         q.longitude >= min(p.longitude, r.longitude);
   }
 
-  static List<TileCoord> getTilesForPolygons(
+  static bool isRectangle(List<List<LatLng>> polygons) {
+    if (polygons.length != 1 || polygons.single.length != 4) return false;
+    final p = polygons.single;
+    return p[0].latitude == p[1].latitude &&
+        p[1].longitude == p[2].longitude &&
+        p[2].latitude == p[3].latitude &&
+        p[3].longitude == p[0].longitude;
+  }
+
+  static Iterable<TileCoord> getTilesForPolygons(
     List<List<LatLng>> polygons,
     int minZoom,
     int maxZoom,
-  ) {
-    final tileSet = <TileCoord>{};
+  ) sync* {
+    final rectangle = isRectangle(polygons);
+    final previous = <TileRange>[];
+    for (final range in tileRanges(polygons, minZoom, maxZoom)) {
+      for (var x = range.left; x <= range.right; x++) {
+        for (var y = range.top; y <= range.bottom; y++) {
+          if (!rectangle) {
+            final bounds = tileBounds(x, y, range.z);
+            if (!polygonIntersects(range.poly, bounds)) continue;
+            if (previous.any(
+              (r) =>
+                  r.contains(x, y, range.z) &&
+                  polygonIntersects(r.poly, bounds),
+            )) {
+              continue;
+            }
+          }
+          yield TileCoord(x, y, range.z);
+        }
+      }
+      if (polygons.length > 1) previous.add(range);
+    }
+  }
 
+  static Iterable<TileRange> tileRanges(
+    List<List<LatLng>> polygons,
+    int minZoom,
+    int maxZoom,
+  ) sync* {
     for (final poly in polygons) {
       if (poly.length < 3) continue;
 
@@ -175,40 +210,9 @@ class TileMathService {
         final (tlx, tly) = latLonToTile(maxLat, minLon, z);
         final (brx, bry) = latLonToTile(minLat, maxLon, z);
 
-        for (int x = tlx; x <= brx; x++) {
-          for (int y = tly; y <= bry; y++) {
-            final tile = TileCoord(x, y, z);
-            if (tileSet.contains(tile)) continue;
-
-            final bounds = tileBounds(x, y, z);
-            final allCornersInside =
-                polygonContains(poly, LatLng(bounds.north, bounds.west)) &&
-                polygonContains(poly, LatLng(bounds.north, bounds.east)) &&
-                polygonContains(poly, LatLng(bounds.south, bounds.west)) &&
-                polygonContains(poly, LatLng(bounds.south, bounds.east));
-
-            if (allCornersInside) {
-              tileSet.add(tile);
-              continue;
-            }
-
-            var polyInTile = true;
-            for (final point in poly) {
-              if (!boundsContains(bounds, point)) {
-                polyInTile = false;
-                break;
-              }
-            }
-
-            if (polyInTile || polygonIntersects(poly, bounds)) {
-              tileSet.add(tile);
-            }
-          }
-        }
+        yield TileRange(poly, z, tlx, tly, brx, bry);
       }
     }
-
-    return tileSet.toList();
   }
 
   static int estimateTileCount(
@@ -217,28 +221,26 @@ class TileMathService {
     int maxZoom,
   ) {
     var count = 0;
-    for (final poly in polygons) {
-      if (poly.length < 3) continue;
-
-      var minLat = 90.0;
-      var minLon = 180.0;
-      var maxLat = -90.0;
-      var maxLon = -180.0;
-
-      for (final point in poly) {
-        if (point.latitude < minLat) minLat = point.latitude;
-        if (point.latitude > maxLat) maxLat = point.latitude;
-        if (point.longitude < minLon) minLon = point.longitude;
-        if (point.longitude > maxLon) maxLon = point.longitude;
-      }
-
-      for (int z = minZoom; z <= maxZoom; z++) {
-        final (tlx, tly) = latLonToTile(maxLat, minLon, z);
-        final (brx, bry) = latLonToTile(minLat, maxLon, z);
-        count += (brx - tlx + 1) * (bry - tly + 1);
-      }
+    for (final range in tileRanges(polygons, minZoom, maxZoom)) {
+      count += (range.right - range.left + 1) * (range.bottom - range.top + 1);
     }
-
     return count;
   }
+}
+
+class TileRange {
+  final List<LatLng> poly;
+  final int z, left, top, right, bottom;
+
+  const TileRange(
+    this.poly,
+    this.z,
+    this.left,
+    this.top,
+    this.right,
+    this.bottom,
+  );
+
+  bool contains(int x, int y, int zoom) =>
+      z == zoom && x >= left && x <= right && y >= top && y <= bottom;
 }

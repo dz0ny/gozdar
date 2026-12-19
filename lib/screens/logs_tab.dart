@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderSliverList;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
@@ -31,6 +32,8 @@ class LogsTab extends ConsumerStatefulWidget {
 }
 
 class _LogsTabState extends ConsumerState<LogsTab> {
+  int? _shownLastId;
+
   /// PRM preset matching a species, so picking "Bukev" also selects the
   /// beech/oak factor. Only presets; a custom factor is left alone.
   static const Map<String, double> _speciesPrm = {
@@ -468,6 +471,9 @@ class _LogsTabState extends ConsumerState<LogsTab> {
             return const Center(child: CircularProgressIndicator());
           }
 
+          // A slow reload can replace the list with the loading indicator.
+          final added = provider.lastAddedId != _shownLastId;
+          _shownLastId = provider.lastAddedId;
           return RefreshIndicator(
             onRefresh: () =>
                 ref.read(logsNotifierProvider.notifier).loadLogEntries(),
@@ -596,6 +602,7 @@ class _LogsTabState extends ConsumerState<LogsTab> {
                       : _LogsList(
                           entries: provider.logEntries,
                           lastAddedId: provider.lastAddedId,
+                          added: added,
                           onTap: (entry) => _editLogEntry(context, entry),
                           onDismissed: (entry) =>
                               _deleteLogEntry(context, entry),
@@ -650,12 +657,14 @@ class _LogsTabState extends ConsumerState<LogsTab> {
 class _LogsList extends StatefulWidget {
   final List<LogEntry> entries;
   final int? lastAddedId;
+  final bool added;
   final void Function(LogEntry entry) onTap;
   final void Function(LogEntry entry) onDismissed;
 
   const _LogsList({
     required this.entries,
     required this.lastAddedId,
+    required this.added,
     required this.onTap,
     required this.onDismissed,
   });
@@ -667,27 +676,75 @@ class _LogsList extends StatefulWidget {
 class _LogsListState extends State<_LogsList> {
   final _lastAddedKey = GlobalKey();
 
-  /// The log added while this list was showing; its row grows in.
+  final _listKey = GlobalKey();
+  final _scroll = ScrollController();
+  final _indices = <int, int>{};
   int? _enteringId;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.added) _showAdded();
+  }
 
   @override
   void didUpdateWidget(covariant _LogsList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.lastAddedId != null &&
-        widget.lastAddedId != oldWidget.lastAddedId) {
-      _enteringId = widget.lastAddedId;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final target = _lastAddedKey.currentContext;
-        if (target == null || !target.mounted) return;
+    if (widget.lastAddedId != oldWidget.lastAddedId) _showAdded();
+  }
+
+  void _showAdded() {
+    final id = _enteringId = widget.lastAddedId;
+    if (id == null) return;
+
+    // A few corrections reach any row; the limit stops an estimate that
+    // never settles from jumping on every frame.
+    var jumps = 0;
+    void reveal(Duration _) {
+      if (!mounted || _enteringId != id || !_scroll.hasClients) return;
+      final index = _indices[id];
+      if (index == null) return;
+      final target = _lastAddedKey.currentContext;
+      if (target != null && target.mounted) {
+        _enteringId = null;
         Scrollable.ensureVisible(
           target,
           duration: Motion.of(target, Motion.medium),
           curve: Motion.emphasized,
-          // Middle of the view: the row is still growing in.
           alignment: 0.5,
         );
-      });
+        return;
+      }
+
+      // Estimate from the laid-out rows. Correct after layout if headers or
+      // text scaling made the estimate miss the viewport.
+      final list =
+          _listKey.currentContext!.findRenderObject() as RenderSliverList;
+      final first = list.firstChild;
+      final last = list.lastChild;
+      if (first == null || last == null) return;
+      final start = list.childScrollOffset(first)!;
+      final end = list.childScrollOffset(last)! + last.size.height;
+      final height =
+          (end - start) / (list.indexOf(last) - list.indexOf(first) + 1);
+      final pos = _scroll.position;
+      final offset =
+          start +
+          (index - list.indexOf(first) + 0.5) * height -
+          pos.viewportDimension / 2;
+      final next = offset.clamp(0.0, pos.maxScrollExtent).toDouble();
+      if (next == pos.pixels || ++jumps > 5) return;
+      _scroll.jumpTo(next);
+      WidgetsBinding.instance.addPostFrameCallback(reveal);
     }
+
+    WidgetsBinding.instance.addPostFrameCallback(reveal);
   }
 
   Widget _card(LogEntry entry) {
@@ -715,11 +772,17 @@ class _LogsListState extends State<_LogsList> {
           .add(entry);
     }
 
-    // All rows are built (not lazily) so the added log always has a context
-    // to scroll to, wherever its species group sits.
-    final children = <Widget>[];
+    final rows = <Object>[];
+    _indices.clear();
+    void addEntries(List<LogEntry> entries) {
+      for (final entry in entries) {
+        _indices[entry.id] = rows.length;
+        rows.add(entry);
+      }
+    }
+
     if (groupedLogs.length <= 1) {
-      children.addAll(widget.entries.map(_card));
+      addEntries(widget.entries);
     } else {
       // Species alphabetically, "Neznana vrsta" last.
       final sortedSpecies = groupedLogs.keys.toList()
@@ -734,45 +797,54 @@ class _LogsListState extends State<_LogsList> {
           0,
           (sum, entry) => sum + entry.volume,
         );
-        children.add(
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            child: Row(
-              children: [
-                Icon(Icons.forest, size: 20, color: Colors.green[400]),
-                const SizedBox(width: 8),
-                Text(
-                  species,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  context.l10n.logsGroupSummary(
-                    entries.length,
-                    Fmt.num(totalVolume, 2),
-                  ),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-        children.addAll(entries.map(_card));
+        rows.add((species, entries.length, totalVolume));
+        addEntries(entries);
       }
     }
 
-    return SingleChildScrollView(
+    return CustomScrollView(
+      controller: _scroll,
       physics: const AlwaysScrollableScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
-      ),
+      slivers: [
+        SliverList.builder(
+          key: _listKey,
+          itemCount: rows.length,
+          findChildIndexCallback: (key) =>
+              key is ValueKey<int> ? _indices[key.value] : null,
+          itemBuilder: (context, index) {
+            final row = rows[index];
+            if (row is LogEntry) return _card(row);
+            final (species, count, totalVolume) = row as (String, int, double);
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              child: Row(
+                children: [
+                  Icon(Icons.forest, size: 20, color: Colors.green[400]),
+                  const SizedBox(width: 8),
+                  Text(
+                    species,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    context.l10n.logsGroupSummary(
+                      count,
+                      Fmt.num(totalVolume, 2),
+                    ),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
 }

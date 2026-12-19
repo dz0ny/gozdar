@@ -553,13 +553,12 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
   /// Initialize data loading from provider
   Future<void> _initializeData() async {
     final mapProvider = ref.read(mapNotifierProvider.notifier);
-    await mapProvider.loadPreferences();
+    await mapProvider.preferencesReady;
     _currentZoom = mapProvider.zoom;
-    await Future.wait([
-      mapProvider.loadLocations(),
-      mapProvider.loadParcels(),
-      mapProvider.loadGeolocatedLogs(),
-    ]);
+    if (!ParcelLookupService.instance.isReady) {
+      await ParcelLookupService.instance.ready;
+      if (mounted) setState(() {});
+    }
   }
 
   /// Save current map state to preferences
@@ -830,7 +829,8 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
     );
 
     // Show loading indicator while preferences are loading
-    if (!mapProvider.isPreferencesLoaded) {
+    if (!mapProvider.isPreferencesLoaded ||
+        !ParcelLookupService.instance.isReady) {
       return Scaffold(
         body: Center(
           child: Column(
@@ -1330,7 +1330,13 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
 
   /// Show detailed usage rights dialog
   /// Show parcel search dialog
-  void showParcelSearchDialog() {
+  Future<void> showParcelSearchDialog() async {
+    // The main scaffold can request search before the map has been built.
+    if (!ParcelLookupService.instance.isReady) {
+      await ParcelLookupService.instance.ready;
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
     ParcelSearchDialog.show(
       context: context,
       mapController: _mapController,

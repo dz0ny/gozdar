@@ -303,6 +303,7 @@ class CadastralService {
   ) async {
     final sifko = int.tryParse(koNumber);
     if (sifko != null) {
+      await ParcelLookupService.instance.ready;
       final local = ParcelLookupService.instance.byNumber(
         sifko,
         parcelNumber.trim(),

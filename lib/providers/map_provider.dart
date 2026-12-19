@@ -76,8 +76,7 @@ class MapNotifier extends Notifier<MapState> {
   // every layer change, so switching back restores it.
   Map<MapMode, ModeLayers> _modeLayers = {};
 
-  // Database watches. Once a load* call starts one, every write to that
-  // table (from any screen) reaches the map without a manual reload.
+  late Future<void> preferencesReady;
   StreamSubscription<List<MapLocation>>? _locationsSub;
   StreamSubscription<List<Parcel>>? _parcelsSub;
   StreamSubscription<List<LogEntry>>? _logsSub;
@@ -90,10 +89,42 @@ class MapNotifier extends Notifier<MapState> {
       unawaited(_logsSub?.cancel());
     });
     // Loads run after build; state can't be written while it builds.
-    Future.microtask(() async {
-      await loadPreferences();
+    preferencesReady = Future.microtask(loadPreferences);
+    preferencesReady.then((_) {
       if (!ref.mounted) return;
-      await Future.wait([loadLocations(), loadParcels(), loadGeolocatedLogs()]);
+      final db = ref.read(databaseServiceProvider);
+      state = state.copyWith(
+        isLoadingLocations: true,
+        isLoadingParcels: true,
+        isLoadingLogs: true,
+      );
+      _locationsSub = db.watchAllLocations().listen(
+        (rows) {
+          state = state.copyWith(locations: rows, isLoadingLocations: false);
+        },
+        onError: (Object e, StackTrace s) {
+          if (ref.mounted) state = state.copyWith(isLoadingLocations: false);
+          _onWatchError(e, s);
+        },
+      );
+      _parcelsSub = db.watchAllParcels().listen(
+        (rows) {
+          state = state.copyWith(parcels: rows, isLoadingParcels: false);
+        },
+        onError: (Object e, StackTrace s) {
+          if (ref.mounted) state = state.copyWith(isLoadingParcels: false);
+          _onWatchError(e, s);
+        },
+      );
+      _logsSub = db.watchGeolocatedLogs().listen(
+        (rows) {
+          state = state.copyWith(geolocatedLogs: rows, isLoadingLogs: false);
+        },
+        onError: (Object e, StackTrace s) {
+          if (ref.mounted) state = state.copyWith(isLoadingLogs: false);
+          _onWatchError(e, s);
+        },
+      );
     });
     return const MapState();
   }
@@ -277,9 +308,6 @@ class MapNotifier extends Notifier<MapState> {
   Future<void> loadLocations() async {
     if (!ref.mounted) return;
     final db = ref.read(databaseServiceProvider);
-    _locationsSub ??= db.watchAllLocations().listen((rows) {
-      state = state.copyWith(locations: rows);
-    }, onError: _onWatchError);
     state = state.copyWith(isLoadingLocations: true);
 
     try {
@@ -322,20 +350,12 @@ class MapNotifier extends Notifier<MapState> {
   Future<void> loadGeolocatedLogs() async {
     if (!ref.mounted) return;
     final db = ref.read(databaseServiceProvider);
-    _logsSub ??= db.watchAllLogs().listen((rows) {
-      state = state.copyWith(
-        geolocatedLogs: rows.where((log) => log.hasLocation).toList(),
-      );
-    }, onError: _onWatchError);
     state = state.copyWith(isLoadingLogs: true);
 
     try {
-      final allLogs = await db.getAllLogs();
+      final logs = await db.getGeolocatedLogs();
       if (!ref.mounted) return;
-      state = state.copyWith(
-        geolocatedLogs: allLogs.where((log) => log.hasLocation).toList(),
-        isLoadingLogs: false,
-      );
+      state = state.copyWith(geolocatedLogs: logs, isLoadingLogs: false);
     } catch (e) {
       if (!ref.mounted) return;
       state = state.copyWith(isLoadingLogs: false, error: e.toString());
@@ -348,9 +368,6 @@ class MapNotifier extends Notifier<MapState> {
   Future<void> loadParcels() async {
     if (!ref.mounted) return;
     final db = ref.read(databaseServiceProvider);
-    _parcelsSub ??= db.watchAllParcels().listen((rows) {
-      state = state.copyWith(parcels: rows);
-    }, onError: _onWatchError);
     state = state.copyWith(isLoadingParcels: true);
 
     try {
@@ -372,6 +389,8 @@ class MapNotifier extends Notifier<MapState> {
     if (state.isQueryingParcel) return null;
 
     final offline = ParcelLookupService.instance;
+    await offline.ready;
+    if (!ref.mounted || state.isQueryingParcel) return null;
     if (offline.isAvailable) {
       final local = offline.parcelAt(location);
       if (local != null) return local;

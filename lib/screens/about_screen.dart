@@ -69,6 +69,11 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
   void initState() {
     super.initState();
     _loadPackageInfo();
+    if (!ParcelLookupService.instance.isReady) {
+      ParcelLookupService.instance.ready.then((_) {
+        if (mounted) setState(() {});
+      });
+    }
     KatasterSharingService.instance.startDiscovery();
     // Rate-limited (weekly) by the service; usually answers from cache.
     KatasterUpdateService.instance.check().then((_) {
@@ -493,6 +498,7 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
   /// rendered and identified locally instead of via the online WMS proxy.
   Widget _buildParcelsDbSection(BuildContext context, ColorScheme colorScheme) {
     final service = ParcelLookupService.instance;
+    if (!service.isReady) return const LinearProgressIndicator();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

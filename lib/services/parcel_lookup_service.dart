@@ -193,8 +193,19 @@ class ParcelLookupService {
   @visibleForTesting
   void openForTesting(String path) => _dbs.add(_openDb(path));
 
+  Future<void> _ready = Future.value();
+  Future<void> get ready => _ready;
+  bool _isReady = true;
+  bool get isReady => _isReady;
+
   /// Open every `parcels*.sqlite` found in app storage. Safe on every app start.
-  Future<void> init() async {
+  Future<void> init({Future<void>? after}) {
+    _isReady = false;
+    return _ready = _openRegions(after).whenComplete(() => _isReady = true);
+  }
+
+  Future<void> _openRegions(Future<void>? after) async {
+    if (after != null) await after;
     try {
       final dir = Directory(await _dirPath());
       if (!dir.existsSync()) return;
@@ -323,6 +334,7 @@ class ParcelLookupService {
   /// Import (copy) a picked `.sqlite` file into the app and open it, adding it to
   /// the loaded set (does not remove other regions).
   Future<ParcelImportResult> importFromFile(String sourcePath) async {
+    await ready;
     final target = _join(await _dirPath(), _importTargetName(sourcePath));
     _dropOpen(target);
     await _deleteDbFiles(target);
@@ -353,6 +365,7 @@ class ParcelLookupService {
     void Function(int received, int? total)? onProgress,
     bool Function()? isCancelled,
   }) async {
+    await ready;
     final target = _join(await _dirPath(), fileName);
     final part = File('$target.part');
 
@@ -404,6 +417,7 @@ class ParcelLookupService {
 
   /// Remove all loaded region databases.
   Future<void> removeAll() async {
+    await ready;
     _clearDecodeCache();
     final paths = _dbs.map((d) => d.path).toList();
     for (final d in _dbs) {
@@ -418,6 +432,7 @@ class ParcelLookupService {
   /// Remove loaded databases matching [onlySource] (`'imported'`/`'downloaded'`),
   /// or all when null. Returns how many were removed.
   Future<int> removeBySource(String? onlySource) async {
+    await ready;
     _clearDecodeCache();
     final toRemove = _dbs
         .where((d) => onlySource == null || d.source == onlySource)

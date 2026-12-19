@@ -68,6 +68,7 @@ class MapParcelsWorker {
     LatLngBounds? visible,
   }) async {
     final screen = visible ?? bounds;
+    await ParcelLookupService.instance.ready;
     final regions = ParcelLookupService.instance.regionFiles;
     final publics = categories
         ? OwnerLookupService.instance.publicDbFiles

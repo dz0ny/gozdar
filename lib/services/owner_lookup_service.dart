@@ -299,6 +299,7 @@ class OwnerLookupService {
   /// downloaded if a Croatian parcels region is loaded, so Slovenian users never
   /// fetch it. Call again after a region download.
   Future<void> initPublicHr() async {
+    await ParcelLookupService.instance.ready;
     try {
       final path = await RemoteAsset.localPath(_publicHrFileName);
       if (File(path).existsSync()) {

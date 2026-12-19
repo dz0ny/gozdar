@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:gozdar/services/parcel_lookup_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gozdar/services/kataster_update_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -171,6 +174,34 @@ void main() {
 
   group('KatasterUpdateService weekly guard', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test('checks and downloads wait for parcel startup', () async {
+      final frame = Completer<void>();
+      final parcels = ParcelLookupService.instance;
+      final opening = parcels.init(after: frame.future);
+      var fetched = false;
+      final service = KatasterUpdateService.forTesting(
+        fetchManifest: () async {
+          fetched = true;
+          return KatasterManifest.fromJson(_manifestJson);
+        },
+        loadedRegionDates: () => {},
+        publicOwnersBuilt: () => null,
+        clock: DateTime.now,
+      );
+      var applied = false;
+      final check = service.check();
+      final apply = service.applyPending().then((_) => applied = true);
+      await Future<void>.delayed(Duration.zero);
+      expect(fetched, isFalse);
+      expect(applied, isFalse);
+      frame.complete();
+      await opening;
+      await check;
+      await apply;
+      expect(fetched, isTrue);
+      expect(parcels.isReady, isTrue);
+    });
 
     test('fetches once, then stays quiet for a week', () async {
       var fetches = 0;

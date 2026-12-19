@@ -29,9 +29,7 @@ void main() {
       overrides: [databaseServiceProvider.overrideWithValue(service)],
     );
     provider = container.read(mapNotifierProvider.notifier);
-    await provider.loadParcels();
-    await provider.loadLocations();
-    await provider.loadGeolocatedLogs();
+    await provider.preferencesReady;
   });
 
   tearDown(() async {
@@ -107,6 +105,34 @@ void main() {
           provider.geolocatedLogs.isEmpty,
     );
   });
+
+  test(
+    'first watch events load existing rows without explicit reads',
+    () async {
+      container.dispose();
+      await service.insertParcel(Parcel(name: 'Gozd', polygon: square));
+      await service.insertLocation(
+        MapLocation(name: 'Smreka', latitude: 46, longitude: 14),
+      );
+      await service.insertLog(LogEntry(volume: 1, latitude: 46));
+      await service.insertLog(LogEntry(volume: 2, longitude: 14));
+      await service.insertLog(LogEntry(volume: 3, latitude: 46, longitude: 14));
+      container = ProviderContainer(
+        overrides: [databaseServiceProvider.overrideWithValue(service)],
+      );
+      provider = container.read(mapNotifierProvider.notifier);
+      await until(
+        () =>
+            provider.locations.length == 1 &&
+            provider.parcels.length == 1 &&
+            provider.geolocatedLogs.length == 1,
+      );
+      expect(provider.geolocatedLogs.single.volume, 3);
+      await provider.loadGeolocatedLogs();
+      expect(provider.geolocatedLogs.single.volume, 3);
+      expect(await service.getAllLogs(), hasLength(3));
+    },
+  );
 
   test('only logs with a position reach the map', () async {
     await service.insertLog(LogEntry(volume: 1));

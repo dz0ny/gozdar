@@ -34,8 +34,6 @@ void main() async {
   await OnboardingService.initialize();
   await OwnerLookupService.instance.init();
   await OwnerLookupService.instance.initPublic();
-  await ParcelLookupService.instance.init();
-  OwnerLookupService.instance.initPublicHr().ignore();
   await AddressLookupService.instance.init();
   await KatasterUpdateService.instance.init();
   await OwnerOfflineSettingsService.instance.init();
@@ -55,6 +53,11 @@ void main() async {
   await container.read(vlakeSettingsProvider.notifier).load();
   await container.read(localeSettingsProvider.notifier).load();
 
+  ParcelLookupService.instance
+      .init(after: WidgetsBinding.instance.waitUntilFirstFrameRasterized)
+      .then((_) => AuctionService.instance.refreshOutlines())
+      .ignore();
+  OwnerLookupService.instance.initPublicHr().ignore();
   runApp(
     UncontrolledProviderScope(container: container, child: const GozdarApp()),
   );

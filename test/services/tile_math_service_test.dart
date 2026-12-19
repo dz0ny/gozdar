@@ -4,6 +4,40 @@ import 'package:latlong2/latlong.dart';
 
 void main() {
   group('TileMathService', () {
+    test('lazy rectangle tiles match eager intersections in order', () {
+      for (final (north, west, south, east, from, to) in [
+        (46.2, 14.3, 45.9, 14.7, 9, 12),
+        (0.1, -0.1, -0.1, 0.1, 0, 3),
+        (46.01, 15.0, 46.0, 15.01, 15, 15),
+      ]) {
+        final polygon = [
+          LatLng(north, west),
+          LatLng(north, east),
+          LatLng(south, east),
+          LatLng(south, west),
+        ];
+        final expected = <TileCoord>{};
+        for (var z = from; z <= to; z++) {
+          final (left, top) = TileMathService.latLonToTile(north, west, z);
+          final (right, bottom) = TileMathService.latLonToTile(south, east, z);
+          for (var x = left; x <= right; x++) {
+            for (var y = top; y <= bottom; y++) {
+              final bounds = TileMathService.tileBounds(x, y, z);
+              if (TileMathService.polygonIntersects(polygon, bounds)) {
+                expected.add(TileCoord(x, y, z));
+              }
+            }
+          }
+        }
+        final tiles = TileMathService.getTilesForPolygons([polygon], from, to);
+        expect(tiles, orderedEquals(expected));
+        expect(
+          TileMathService.estimateTileCount([polygon], from, to),
+          expected.length,
+        );
+      }
+    });
+
     test('converts lat lon to slippy tile coordinates', () {
       final (x, y) = TileMathService.latLonToTile(46.0569, 14.5058, 10);
 

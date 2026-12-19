@@ -186,6 +186,7 @@ class AuctionService extends ChangeNotifier {
   bool _updateOutlines() {
     if (!_visible) return false;
     final lookup = ParcelLookupService.instance;
+    if (!lookup.isReady) return false;
     final files = lookup.loadedFiles;
     if (_outlinedFiles != null &&
         _outlinedFiles!.length == files.length &&

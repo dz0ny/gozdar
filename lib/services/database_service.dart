@@ -228,9 +228,18 @@ class DatabaseService {
     return rows.map(_logFromDb).toList();
   }
 
-  /// All logs, newest first, emitted again after every change to them.
-  Stream<List<LogEntry>> watchAllLogs() =>
-      _allLogsQuery().watch().map((rows) => rows.map(_logFromDb).toList());
+  SimpleSelectStatement<$LogEntriesTable, DbLogEntry> _geolocatedLogsQuery() =>
+      _allLogsQuery()
+        ..where((t) => t.latitude.isNotNull() & t.longitude.isNotNull());
+
+  Future<List<LogEntry>> getGeolocatedLogs() async {
+    final rows = await _geolocatedLogsQuery().get();
+    return rows.map(_logFromDb).toList();
+  }
+
+  Stream<List<LogEntry>> watchGeolocatedLogs() => _geolocatedLogsQuery()
+      .watch()
+      .map((rows) => rows.map(_logFromDb).toList());
 
   Future<double> getTotalVolume() async {
     final rows = await (db.select(

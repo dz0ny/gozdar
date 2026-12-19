@@ -167,26 +167,41 @@ class TileDownloadService {
       maxZoom,
     );
     final manifest = await _cache.loadManifest(styleHash);
-    final tilesToDownload = <TileCoord>[];
-    var skipped = 0;
+    bool cached(TileCoord tile) =>
+        manifest.contains('${tile.z}/${tile.x}/${tile.y}');
 
-    for (final tile in allTiles) {
-      final key = '${tile.z}/${tile.x}/${tile.y}';
-      if (manifest.contains(key)) {
-        skipped++;
-      } else {
-        tilesToDownload.add(tile);
+    final int total;
+    final int skipped;
+    if (TileMathService.isRectangle(polygons)) {
+      total = TileMathService.estimateTileCount(polygons, minZoom, maxZoom);
+      final ranges = {
+        for (final r in TileMathService.tileRanges(polygons, minZoom, maxZoom))
+          r.z: r,
+      };
+      skipped = manifest.where((key) {
+        final parts = key.split('/');
+        final range = ranges[int.parse(parts[0])];
+        return range != null &&
+            range.contains(int.parse(parts[1]), int.parse(parts[2]), range.z);
+      }).length;
+    } else {
+      // Arbitrary polygons can overlap or omit tiles inside their bounds.
+      var count = 0;
+      var hits = 0;
+      for (final tile in allTiles) {
+        count++;
+        if (manifest.isNotEmpty && cached(tile)) hits++;
       }
+      total = count;
+      skipped = hits;
     }
-
-    final total = allTiles.length;
     controller.add(TileDownloadStarted(total));
 
     if (skipped > 0) {
       controller.add(TileBatchSkipped(skipped));
     }
 
-    if (tilesToDownload.isEmpty) {
+    if (skipped == total) {
       controller.add(
         TileDownloadComplete(
           downloaded: 0,
@@ -204,10 +219,11 @@ class TileDownloadService {
 
     final semaphore = _Semaphore(maxConcurrency);
     final rateLimiter = _RateLimiter(rateLimit);
-    final futures = <Future<void>>[];
+    final futures = <Future<void>>{};
 
-    for (final tile in tilesToDownload) {
+    for (final tile in allTiles) {
       if (_cancelled) break;
+      if (skipped > 0 && cached(tile)) continue;
 
       await rateLimiter.wait();
       if (_cancelled) break;
@@ -218,9 +234,8 @@ class TileDownloadService {
         break;
       }
 
-      final future = _downloadSingleTile(tile, urlTemplate, styleHash).then((
-        event,
-      ) {
+      late final Future<void> future;
+      future = _downloadSingleTile(tile, urlTemplate, styleHash).then((event) {
         if (!controller.isClosed) {
           controller.add(event);
           if (event is TileDownloaded) {
@@ -229,6 +244,7 @@ class TileDownloadService {
             failed++;
           }
         }
+        futures.remove(future);
         semaphore.release();
       });
       futures.add(future);
