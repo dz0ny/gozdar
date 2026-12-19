@@ -1342,6 +1342,30 @@ class OwnerLookupService {
     ];
   }
 
+  /// Centre of the rough bounding box the owners database keeps for parcel
+  /// [parcela] of KO [sifko]. Null when no database is imported, it has no
+  /// geometry, or it does not list the parcel.
+  ({double lat, double lon})? locationOf(int sifko, String parcela) {
+    final db = _db;
+    if (db == null || !_hasGeometry) return null;
+    try {
+      final rows = db.select(
+        'SELECT min_lon, max_lon, min_lat, max_lat FROM owners '
+        'WHERE sifko = ? AND parcela = ? AND min_lon IS NOT NULL LIMIT 1',
+        [sifko, parcela],
+      );
+      if (rows.isEmpty) return null;
+      final r = rows.first;
+      return (
+        lat: ((r['min_lat'] as num) + (r['max_lat'] as num)) / 2,
+        lon: ((r['min_lon'] as num) + (r['max_lon'] as num)) / 2,
+      );
+    } catch (e) {
+      debugPrint('OwnerLookupService.locationOf failed: $e');
+      return null;
+    }
+  }
+
   /// Reverse lookup: candidate parcels whose (rough) bounding box contains the
   /// WGS84 point [lat]/[lon]. Used as an offline fallback when the online
   /// cadastral lookup is unavailable. Results are ordered by bounding-box area

@@ -9,6 +9,7 @@ import '../l10n/l10n.dart';
 import 'hr_owner_service.dart';
 import 'http_cache_service.dart';
 import 'lookup_cache_store.dart';
+import 'owner_lookup_service.dart';
 import 'parcel_lookup_service.dart';
 
 /// A fetched parcel plus its bounding box, kept in the spatial cache.
@@ -297,7 +298,48 @@ class CadastralService {
   /// Parcel [parcelNumber] of KO [koNumber]: from the downloaded cadastre
   /// regions first (works offline, and is the only source for Croatian
   /// parcels), then from the GURS proxy for Slovenian KOs.
+  ///
+  /// The owners database can be older than the cadastre and still list a
+  /// parcel under a number it no longer has. When the number is unknown, the
+  /// parcel that now lies where the owners database puts it answers instead
+  /// (same KO only), under its current number.
   Future<WfsParcel?> queryParcelByKoAndNumber(
+    String koNumber,
+    String parcelNumber,
+  ) async =>
+      await _queryParcelByKoAndNumber(koNumber, parcelNumber) ??
+      await _renumberedParcel(koNumber, parcelNumber);
+
+  Future<WfsParcel?> _renumberedParcel(
+    String koNumber,
+    String parcelNumber,
+  ) async {
+    final sifko = int.tryParse(koNumber);
+    if (sifko == null || HrOwnerService.isCroatianKo(sifko)) return null;
+    final at = OwnerLookupService.instance.locationOf(
+      sifko,
+      parcelNumber.trim(),
+    );
+    if (at == null) return null;
+    final point = LatLng(at.lat, at.lon);
+    final parcel =
+        ParcelLookupService.instance.parcelAt(point) ??
+        await queryParcelAtLocation(point);
+    if (parcel == null ||
+        parcel.polygon.isEmpty ||
+        parcel.cadastralMunicipality != sifko) {
+      return null;
+    }
+    return WfsParcel(
+      localId: parcel.id,
+      label: parcel.parcelNumber,
+      nationalCadastralReference: '$sifko ${parcel.parcelNumber}',
+      area: parcel.area,
+      polygon: parcel.polygon,
+    );
+  }
+
+  Future<WfsParcel?> _queryParcelByKoAndNumber(
     String koNumber,
     String parcelNumber,
   ) async {
