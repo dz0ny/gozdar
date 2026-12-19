@@ -362,4 +362,69 @@ void main() {
       expect(service.pending, isNull);
     });
   });
+
+  group('KatasterUpdateService.applyPending', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test('downloads what is outdated without a prompt', () async {
+      final dates = <String, String?>{'parcels-zasavska.sqlite': '2026-05-31'};
+      final downloaded = <String>[];
+      final service = KatasterUpdateService.forTesting(
+        fetchManifest: () async => KatasterManifest.fromJson(_manifestJson),
+        loadedRegionDates: () => dates,
+        publicOwnersBuilt: () => null,
+        clock: () => DateTime.utc(2026, 10, 13, 12),
+        downloadRegion: (region) async {
+          downloaded.add(region.file);
+          dates[region.file] = region.date ?? _manifestJson['date'] as String;
+        },
+      );
+      await service.check();
+      // A dismissed update is still downloaded.
+      await service.dismiss();
+
+      expect(await service.applyPending(), isTrue);
+      expect(downloaded, ['parcels-zasavska.sqlite']);
+      expect(service.pending, isNull);
+      expect(service.applying.value, isFalse);
+      // Nothing left: a second call downloads nothing.
+      expect(await service.applyPending(), isFalse);
+      expect(downloaded, hasLength(1));
+    });
+
+    test('a failed download stays pending for the next launch', () async {
+      var attempts = 0;
+      final service = KatasterUpdateService.forTesting(
+        fetchManifest: () async => KatasterManifest.fromJson(_manifestJson),
+        loadedRegionDates: () => {'parcels-zasavska.sqlite': '2026-05-31'},
+        publicOwnersBuilt: () => null,
+        clock: () => DateTime.utc(2026, 10, 13, 12),
+        downloadRegion: (region) async {
+          attempts++;
+          throw const FormatException('offline');
+        },
+      );
+      await service.check();
+
+      expect(await service.applyPending(), isFalse);
+      expect(service.pending, isNotNull);
+      expect(await service.applyPending(), isFalse);
+      expect(attempts, 2);
+    });
+
+    test('two calls at once download each file once', () async {
+      var attempts = 0;
+      final service = KatasterUpdateService.forTesting(
+        fetchManifest: () async => KatasterManifest.fromJson(_manifestJson),
+        loadedRegionDates: () => {'parcels-zasavska.sqlite': '2026-05-31'},
+        publicOwnersBuilt: () => null,
+        clock: () => DateTime.utc(2026, 10, 13, 12),
+        downloadRegion: (region) async => attempts++,
+      );
+      await service.check();
+
+      await Future.wait([service.applyPending(), service.applyPending()]);
+      expect(attempts, 1);
+    });
+  });
 }

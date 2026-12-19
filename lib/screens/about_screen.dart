@@ -74,10 +74,16 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
     KatasterUpdateService.instance.check().then((_) {
       if (mounted) setState(() {});
     });
+    KatasterUpdateService.instance.applying.addListener(_onKatasterApplying);
+  }
+
+  void _onKatasterApplying() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    KatasterUpdateService.instance.applying.removeListener(_onKatasterApplying);
     super.dispose();
   }
 
@@ -596,6 +602,10 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
     ColorScheme colorScheme,
   ) {
     final update = KatasterUpdateService.instance.pending;
+    // The automatic update is downloading these files already.
+    if (KatasterUpdateService.instance.applying.value) {
+      return const SizedBox.shrink();
+    }
     if (update == null) return const SizedBox.shrink();
     final parts = <String>[
       if (update.outdatedRegions.isNotEmpty)

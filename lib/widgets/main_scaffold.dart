@@ -119,39 +119,16 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
   }
 
   /// Weekly check for newer kataster data on R2 (the service rate-limits the
-  /// network call); offers to re-download outdated regions via the about screen.
+  /// network call). What is outdated downloads by itself; a file that fails
+  /// is tried again at the next launch.
   Future<void> _checkKatasterUpdate() async {
-    final update = await KatasterUpdateService.instance.check();
-    if (update == null || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    final mb = (update.bytes / (1024 * 1024)).toStringAsFixed(0);
-    messenger.showMaterialBanner(
-      MaterialBanner(
-        leading: const Icon(Icons.map_outlined),
-        content: Text(
-          L10n.current.updateKatasterBanner(
-            update.manifest.date ?? '',
-            update.bytes > 0 ? ', ~$mb MB' : '',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              messenger.hideCurrentMaterialBanner();
-              KatasterUpdateService.instance.dismiss();
-            },
-            child: Text(L10n.current.updateLater),
-          ),
-          FilledButton(
-            onPressed: () {
-              messenger.hideCurrentMaterialBanner();
-              _showAboutScreen();
-            },
-            child: Text(L10n.current.updateNow),
-          ),
-        ],
-      ),
-    );
+    final service = KatasterUpdateService.instance;
+    await service.check();
+    final updated = await service.applyPending();
+    if (!updated || !mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(L10n.current.aboutKatasterUpToDate)));
   }
 
   void _handlePendingNavigation(NavigationState pending) {

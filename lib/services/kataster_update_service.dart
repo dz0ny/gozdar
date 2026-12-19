@@ -167,8 +167,9 @@ class KatasterUpdate {
 
 /// Checks R2 for newer kataster data — at most once a week, so the manifest
 /// fetch and comparison never become a per-launch network hit — and remembers
-/// the result for the session. The UI reads [pending] to show an update
-/// prompt; [dismiss] silences it for the current manifest date.
+/// the result for the session. [applyPending] downloads what is outdated
+/// without asking. The settings screen reads [pending] to offer the update
+/// by hand when that did not finish.
 class KatasterUpdateService {
   static const _keyLastCheck = 'kataster_update_last_check';
   static const _keyDismissedDate = 'kataster_update_dismissed_date';
@@ -189,6 +190,15 @@ class KatasterUpdateService {
     publicOwnersBuilt: () => OwnerLookupService.instance.publicBuilt,
     addressesBuilt: () => AddressLookupService.instance.built,
     clock: DateTime.now,
+    downloadRegion: (region) async {
+      await ParcelLookupService.instance.downloadAndOpen(
+        '${ParcelLookupService.r2BaseUrl}/${region.file}',
+        fileName: region.file,
+      );
+      OwnerLookupService.instance.initPublicHr().ignore();
+    },
+    refreshPublicOwners: () => OwnerLookupService.instance.refreshPublic(),
+    refreshAddresses: () => AddressLookupService.instance.refresh(),
   );
 
   /// Data sources, injectable for tests.
@@ -203,6 +213,19 @@ class KatasterUpdateService {
   @visibleForTesting
   final DateTime Function() clock;
 
+  /// Downloads, injectable for tests. [downloadRegion] throws on failure;
+  /// the two refreshes answer false.
+  @visibleForTesting
+  final Future<void> Function(ParcelRegion region) downloadRegion;
+  @visibleForTesting
+  final Future<bool> Function() refreshPublicOwners;
+  @visibleForTesting
+  final Future<bool> Function() refreshAddresses;
+
+  /// True while [applyPending] downloads.
+  final ValueNotifier<bool> applying = ValueNotifier(false);
+
+  Future<bool>? _applyInFlight;
   SharedPreferences? _prefs;
   KatasterManifest? _manifest;
   DateTime? _manifestFetchedAt;
@@ -217,6 +240,9 @@ class KatasterUpdateService {
     required this.publicOwnersBuilt,
     required this.addressesBuilt,
     required this.clock,
+    required this.downloadRegion,
+    required this.refreshPublicOwners,
+    required this.refreshAddresses,
   });
 
   @visibleForTesting
@@ -226,15 +252,23 @@ class KatasterUpdateService {
     required String? Function() publicOwnersBuilt,
     String? Function() addressesBuilt = _noBuilt,
     required DateTime Function() clock,
+    Future<void> Function(ParcelRegion region) downloadRegion = _noDownload,
+    Future<bool> Function() refreshPublicOwners = _noRefresh,
+    Future<bool> Function() refreshAddresses = _noRefresh,
   }) => KatasterUpdateService._(
     fetchManifest: fetchManifest,
     loadedRegionDates: loadedRegionDates,
     publicOwnersBuilt: publicOwnersBuilt,
     addressesBuilt: addressesBuilt,
     clock: clock,
+    downloadRegion: downloadRegion,
+    refreshPublicOwners: refreshPublicOwners,
+    refreshAddresses: refreshAddresses,
   );
 
   static String? _noBuilt() => null;
+  static Future<void> _noDownload(ParcelRegion region) async {}
+  static Future<bool> _noRefresh() async => false;
 
   Future<void> init() async {
     if (_prefs != null) return;
@@ -344,6 +378,48 @@ class KatasterUpdateService {
       }
     }
     return _manifest?.sha256[fileName];
+  }
+
+  /// Download everything the last [check] found outdated, with no prompt:
+  /// each region, then the public owners, then the addresses. A dismissed
+  /// update is downloaded too. One file that fails does not stop the others;
+  /// it stays outdated, so the next launch tries it again (an interrupted
+  /// download continues from its `.part` file). True when something was
+  /// outdated and nothing is any more. Never throws.
+  Future<bool> applyPending() {
+    return _applyInFlight ??= _applyPending().whenComplete(() {
+      _applyInFlight = null;
+      applying.value = false;
+    });
+  }
+
+  Future<bool> _applyPending() async {
+    final update = _update;
+    if (update == null || update.isEmpty) return false;
+    applying.value = true;
+    for (final region in update.outdatedRegions) {
+      try {
+        await downloadRegion(region);
+      } on Object catch (e, s) {
+        debugPrint('KatasterUpdateService: ${region.file} failed: $e\n$s');
+      }
+    }
+    if (update.publicOwnersOutdated) {
+      try {
+        await refreshPublicOwners();
+      } on Object catch (e, s) {
+        debugPrint('KatasterUpdateService: public owners failed: $e\n$s');
+      }
+    }
+    if (update.addressesOutdated) {
+      try {
+        await refreshAddresses();
+      } on Object catch (e, s) {
+        debugPrint('KatasterUpdateService: addresses failed: $e\n$s');
+      }
+    }
+    recompute();
+    return _update?.isEmpty ?? false;
   }
 
   /// Re-run the comparison against the current local data using the last
