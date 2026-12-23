@@ -4,7 +4,7 @@ part of '../map_tab.dart';
 /// layer itself, with a stable key in case a sibling is toggled.
 class MapVectorLayers {
   PolygonLayer? fills;
-  PolygonLayer? outlines;
+  ParcelOutlineLayer? outlines;
   PolylineLayer? vlake;
 
   void setOffline(List<Polygon> tints, List<Polygon> borders) {
@@ -13,10 +13,9 @@ class MapVectorLayers {
         : PolygonLayer(key: const ValueKey('fills'), polygons: tints);
     outlines = borders.isEmpty
         ? null
-        : PolygonLayer(
+        : ParcelOutlineLayer(
             key: const ValueKey('outlines'),
             polygons: borders,
-            drawLabelsLast: true,
           );
   }
 

@@ -72,6 +72,7 @@ import '../theme/motion.dart';
 import '../utils/haptics.dart';
 import '../utils/polygon_point.dart';
 import '../widgets/map_camera_animator.dart';
+import '../widgets/parcel_outline_layer.dart';
 import '../widgets/state_border_layer.dart';
 
 part 'map_tab/measurement_tool.dart';

@@ -7,6 +7,7 @@ import 'package:gozdar/providers/map_provider.dart';
 import 'package:gozdar/screens/map_tab.dart';
 import 'package:gozdar/services/cadastral_service.dart';
 import 'package:gozdar/services/map_parcels_worker.dart';
+import 'package:gozdar/widgets/parcel_outline_layer.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -57,7 +58,7 @@ void main() {
     final layers = MapVectorLayers();
     layers.setOffline(
       [Polygon(points: _ring, color: Colors.green)],
-      [Polygon(points: _ring, label: '10')],
+      [Polygon(points: _ring, borderStrokeWidth: 2.5, label: '10')],
     );
     final fills = layers.fills!;
     final outlines = layers.outlines!;
@@ -77,15 +78,16 @@ void main() {
     expect(tester.widget(find.byKey(fills.key!)), same(fills));
     expect(tester.widget(find.byKey(outlines.key!)), same(outlines));
     layers.setOffline(const [], [
-      Polygon(points: _ring, borderColor: Colors.red),
+      Polygon(points: _ring, borderColor: Colors.red, borderStrokeWidth: 2.5),
     ]);
     await tester.pumpWidget(map());
     expect(find.byKey(fills.key!), findsNothing);
-    final updated = tester.widget<PolygonLayer>(find.byKey(outlines.key!));
+    final updated = tester.widget<ParcelOutlineLayer>(
+      find.byKey(outlines.key!),
+    );
     expect(updated, isNot(same(outlines)));
     expect(updated.polygons.single.label, isNull);
     expect(updated.polygons.single.borderColor, Colors.red);
-    expect(updated.drawLabelsLast, isTrue);
     layers.setOffline(const [], const []);
     await tester.pumpWidget(map());
     expect(find.byKey(outlines.key!), findsNothing);

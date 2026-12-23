@@ -92,7 +92,7 @@ extension _OfflineKataster on MapTabState {
 
     // Skip the query+rebuild when the viewport is still inside the padded rect
     // we last queried and the label/category state hasn't changed — panning
-    // within the margin needs no new data (flutter_map culls off-screen parcels).
+    // within the margin needs no new data. The layers cull off-screen geometry.
     final cached = _offlineQueriedBounds;
     if (cached != null &&
         labels == _offlineQueriedLabels &&
@@ -182,8 +182,7 @@ extension _OfflineKataster on MapTabState {
       // Colour the outline by public-owner category when on; otherwise the
       // default red kataster outline.
       final color = _highlightCategory(p)?.color;
-      // A null fill skips the fill path. flutter_map calls drawPaths()
-      // after each polygon, even when adjacent borders have the same colour.
+      // ParcelOutlineLayer batches the borders. Only the tint layer draws fills.
       return Polygon(
         points: p.polygon,
         borderColor: color ?? const Color(0xFFD50000),
@@ -214,7 +213,16 @@ extension _OfflineKataster on MapTabState {
         ),
       );
     }
-    _vectors.setOffline(fills, outlines);
+    // Highlighted borders go over the plain red ones: a neighbour shares the
+    // line, and covering it would leave gaps in the owner's outline.
+    final colors = [
+      const Color(0xFFD50000),
+      for (final cat in PublicOwnerCategory.values) cat.color,
+    ];
+    _vectors.setOffline(fills, [
+      for (final color in colors)
+        ...outlines.where((o) => o.borderColor == color),
+    ]);
   }
 
   /// Recolour the cached polygons after a category-highlight toggle without
