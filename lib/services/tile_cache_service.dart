@@ -9,6 +9,7 @@ import 'package:flutter/painting.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../models/map_layer.dart';
+import '../utils/ortho_edge_image.dart';
 import 'cache_settings.dart';
 import 'offline_tile_cache_service.dart';
 import 'tile_download_service.dart';
@@ -599,6 +600,22 @@ class _WmsAwareTileProvider extends NetworkTileProvider {
     super.httpClient,
     super.cachingProvider,
   });
+
+  @override
+  ImageProvider getImageWithCancelLoadingSupport(
+    TileCoordinates coordinates,
+    TileLayer options,
+    Future<void> cancelLoading,
+  ) {
+    final image = super.getImageWithCancelLoadingSupport(
+      coordinates,
+      options,
+      cancelLoading,
+    );
+    return MapLayer.hasWhiteFringe(options.urlTemplate ?? '')
+        ? OrthoEdgeImage(image)
+        : image;
+  }
 
   @override
   Map<String, String> generateReplacementMap(

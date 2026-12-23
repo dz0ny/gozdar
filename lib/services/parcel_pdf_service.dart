@@ -15,6 +15,7 @@ import '../services/cadastral_service.dart';
 import '../services/owner_lookup_service.dart';
 import '../services/region_locator.dart';
 import '../services/tile_download_service.dart';
+import '../utils/ortho_edge.dart';
 import '../widgets/map_layer_renderer.dart' show orthoPartnerInView;
 import '../l10n/l10n.dart';
 
@@ -290,8 +291,12 @@ class ParcelPdfService {
         return null;
       }
       final codec = await ui.instantiateImageCodec(response.bodyBytes);
-      final frame = await codec.getNextFrame();
-      return frame.image;
+      final image = (await codec.getNextFrame()).image;
+      if (!MapLayer.hasWhiteFringe(url)) return image;
+      final cleaned = await cleanedOrthoImage(image);
+      if (cleaned == null) return image;
+      image.dispose();
+      return cleaned.image;
     } catch (e) {
       debugPrint('PDF TILE ERROR: $url -> $e');
       return null;

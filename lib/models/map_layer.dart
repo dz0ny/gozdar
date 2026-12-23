@@ -335,6 +335,13 @@ class MapLayer {
     MapLayerType.hrDof2019: MapLayerType.ortofoto2022,
   };
 
+  /// Whether tiles from [url] (or a template) carry a nearly white fringe
+  /// along the border that has to be cut off (`cleanOrthoEdge`). Only the
+  /// HR 2019/20 orthophoto: the later years have a clean edge, and their
+  /// white "GEOPORTAL" stamp must stay.
+  static bool hasWhiteFringe(String url) =>
+      url.startsWith(hrDof2019.wmsBaseUrl!);
+
   /// The base layers to draw for [base], bottom first: the orthophoto pair
   /// for Slovenian and Croatian orthophotos, [base] alone otherwise.
   static List<MapLayer> stackFor(MapLayer base) {
