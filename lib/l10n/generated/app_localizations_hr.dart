@@ -2341,6 +2341,19 @@ class AppLocalizationsHr extends AppLocalizations {
   String get parcelSearchNoResults => 'Nema rezultata.';
 
   @override
+  String parcelSearchPlaces(String query) {
+    return 'Traži „$query” u OpenStreetMapu';
+  }
+
+  @override
+  String get parcelSearchPlacesHint =>
+      'Mjesta, planinarski domovi, vrhovi i adrese. Tekst se šalje poslužitelju OpenStreetMap.';
+
+  @override
+  String get parcelSearchPlacesFailed =>
+      'OpenStreetMap ne odgovara. Dodirnite za novi pokušaj.';
+
+  @override
   String parcelSearchNeedsKo(String number) {
     return 'Za česticu $number odaberite katastarsku općinu.';
   }

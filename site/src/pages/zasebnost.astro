@@ -3,7 +3,7 @@ import Layout from "@/layouts/Layout.astro";
 import type { WebPage, WithContext } from "schema-dts";
 import { CONTACT_EMAIL, ISSUES_URL } from "@/lib/site";
 
-const updated = "2. november 2026";
+const updated = "23. december 2026";
 const description =
 	"Politika zasebnosti aplikacije Gozdar: kateri podatki ostanejo na napravi, katere strežnike aplikacija kliče in zakaj. Brez računov, oglasov in analitike.";
 
@@ -13,7 +13,7 @@ const schema: WithContext<WebPage> = {
 	name: "Politika zasebnosti",
 	description,
 	inLanguage: "sl",
-	dateModified: "2026-11-02",
+	dateModified: "2026-12-23",
 };
 
 const services = [
@@ -36,6 +36,11 @@ const services = [
 		host: "tile.openstreetmap.org, server.arcgisonline.com, mapserver.mapy.cz",
 		who: "OpenStreetMap, Esri, Mapy.cz",
 		what: "Osnovne karte, ko izberete ustrezen sloj. Zahteva vsebuje območje karte.",
+	},
+	{
+		host: "nominatim.openstreetmap.org",
+		who: "OpenStreetMap (Nominatim)",
+		what: "Iskanje krajev in naslovov, samo ko v iskanju tapnete »Išči v OpenStreetMap«. Pošljeta se iskano besedilo in jezik aplikacije. Odgovor se shrani na napravo.",
 	},
 	{
 		host: "vrednotenje.gov.si",

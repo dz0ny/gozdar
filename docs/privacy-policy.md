@@ -18,7 +18,7 @@ Gozdar does not sell personal data. Data created in the app is stored on the dev
 ## Permissions
 
 - Location permissions are used for map centering, compass/navigation workflows, and storing locations selected by the user
-- Network access is used to load map tiles, cadastral layers, and release information for non-Play builds
+- Network access is used to load map tiles, cadastral layers, and release information for non-Play builds, and to look up a place name in OpenStreetMap when the user taps that search
 
 ## Retention and Control
 

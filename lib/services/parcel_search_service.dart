@@ -5,12 +5,14 @@ import 'hr_owner_service.dart';
 import 'ko_locator.dart';
 import 'owner_lookup_service.dart';
 import 'parcel_lookup_service.dart';
+import 'place_search_service.dart';
 import '../l10n/l10n.dart';
 import '../utils/coordinate_query.dart';
 
 /// [address] is a house number with a map point; [street] is a street name
-/// that completes the typed words; [point] is a typed coordinate.
-enum ParcelSuggestionKind { parcel, owner, ko, address, street, point }
+/// that completes the typed words; [point] is a typed coordinate;
+/// [place] is an OpenStreetMap place.
+enum ParcelSuggestionKind { parcel, owner, ko, address, street, point, place }
 
 /// One row in the parcel-search suggestion list.
 class ParcelSuggestion {
@@ -32,7 +34,7 @@ class ParcelSuggestion {
   /// The house number (address suggestions).
   final AddressHit? address;
 
-  /// The typed coordinate (point suggestions).
+  /// The typed coordinate or the place (point and place suggestions).
   final LatLng? coordinate;
 
   const ParcelSuggestion({
@@ -46,8 +48,8 @@ class ParcelSuggestion {
     this.coordinate,
   });
 
-  /// Where the suggestion lies on the map (address and point
-  /// suggestions).
+  /// Where the suggestion lies on the map (address, point and
+  /// place suggestions).
   LatLng? get point => coordinate ?? address?.point;
 
   @override
@@ -123,6 +125,28 @@ class ParcelSearchService {
       subtitle: ko == null ? null : L10n.current.parcelFoundKo(ko.label),
       coordinate: point,
     );
+  }
+
+  /// Places called [query] in OpenStreetMap. Sends the text to its server, so
+  /// call it only when the user asks for it. Throws without an answer.
+  static Future<List<ParcelSuggestion>> places(String query) async {
+    final hits = await PlaceSearchService.instance.search(
+      query,
+      language: L10n.current.localeName,
+    );
+    return [
+      for (final hit in hits)
+        ParcelSuggestion(
+          kind: ParcelSuggestionKind.place,
+          title: hit.title,
+          subtitle: [
+            '${hit.point.latitude.toStringAsFixed(5)}, '
+                '${hit.point.longitude.toStringAsFixed(5)}',
+            if (hit.context.isNotEmpty) hit.context,
+          ].join(' • '),
+          coordinate: hit.point,
+        ),
+    ];
   }
 
   /// Suggestions that need no I/O: the parcel number in the selected KO (or in

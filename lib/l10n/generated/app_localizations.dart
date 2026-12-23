@@ -4018,6 +4018,24 @@ abstract class AppLocalizations {
   /// **'Ni zadetkov.'**
   String get parcelSearchNoResults;
 
+  /// No description provided for @parcelSearchPlaces.
+  ///
+  /// In sl, this message translates to:
+  /// **'Išči »{query}« v OpenStreetMap'**
+  String parcelSearchPlaces(String query);
+
+  /// No description provided for @parcelSearchPlacesHint.
+  ///
+  /// In sl, this message translates to:
+  /// **'Kraji, koče, vrhovi in naslovi. Besedilo se pošlje strežniku OpenStreetMap.'**
+  String get parcelSearchPlacesHint;
+
+  /// No description provided for @parcelSearchPlacesFailed.
+  ///
+  /// In sl, this message translates to:
+  /// **'OpenStreetMap ne odgovarja. Tapnite za nov poskus.'**
+  String get parcelSearchPlacesFailed;
+
   /// No description provided for @parcelSearchNeedsKo.
   ///
   /// In sl, this message translates to:

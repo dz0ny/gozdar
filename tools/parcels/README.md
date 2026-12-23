@@ -162,6 +162,11 @@ unchecked. So give every file that is on R2 to `manifest.py`
 keeps the file under another name), and generate the manifest again after any
 of them changes.
 
+`--place-search-url URL` makes the app send its OpenStreetMap place search to
+another Nominatim-compatible server, and `--place-search-url ''` switches the
+search off, both without an app update. Without it the app asks the public
+Nominatim. Repeat the option each time the manifest is generated.
+
 The `cloudflare:` rclone remote (S3/Cloudflare provider) holds the R2 API
 credentials — it lives in the local rclone config, **never in this repo**.
 

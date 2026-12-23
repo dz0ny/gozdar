@@ -61,6 +61,9 @@ def main() -> None:
                     help="addresses.sqlite to describe under 'addresses'")
     ap.add_argument("--extra", nargs="*", default=[], metavar="[NAME=]PATH",
                     help="other files to list under 'sha256'")
+    ap.add_argument("--place-search-url", default=None,
+                    help="Nominatim-compatible search the app must use instead of the "
+                         "public one; an empty string switches the search off")
     args = ap.parse_args()
 
     d = Path(args.dir)
@@ -125,6 +128,8 @@ def main() -> None:
         if not ex.is_file():
             sys.exit(f"--extra {extra}: no such file")
         hashes[name if sep else ex.name] = sha256_of(ex)
+    if args.place_search_url is not None:
+        manifest["place_search_url"] = args.place_search_url
     manifest["sha256"] = dict(sorted(hashes.items()))
     out.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     total = sum(e["bytes"] for e in entries)

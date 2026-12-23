@@ -10,6 +10,7 @@ import '../services/auction_service.dart';
 import '../services/cadastral_service.dart';
 import '../services/ko_locator.dart';
 import '../services/parcel_search_service.dart';
+import '../services/place_search_service.dart';
 import '../utils/haptics.dart';
 import 'auction_sheet.dart';
 import 'parcel_info_widgets.dart';
@@ -38,7 +39,8 @@ class ParcelSearchDialog extends StatefulWidget {
   /// can be added in a row. Completes with false when it was already saved.
   final Future<bool> Function(WfsParcel)? onQuickAdd;
 
-  /// Called with the typed coordinates; the sheet is closed by then.
+  /// Called with the typed coordinates or the tapped place; the sheet is
+  /// closed by then.
   final void Function(LatLng)? onPointFound;
 
   /// Where the map is looking, to preselect its KO. Defaults to the
@@ -199,6 +201,7 @@ class _ParcelSearchDialogState extends State<ParcelSearchDialog> {
     ParcelSuggestionKind.address => 'address/${s.address?.id}',
     ParcelSuggestionKind.street => 'street/${s.title}',
     ParcelSuggestionKind.point => 'point/${s.title}',
+    ParcelSuggestionKind.place => 'place/${s.point}',
     _ => '${s.sifko}/${s.parcela}',
   };
 
@@ -357,6 +360,7 @@ class _ParcelSearchDialogState extends State<ParcelSearchDialog> {
         Navigator.of(context).pop();
         widget.onAddressFound?.call(hit);
       case ParcelSuggestionKind.point:
+      case ParcelSuggestionKind.place:
         final point = s.point;
         if (point == null) return;
         Navigator.of(context).pop();
@@ -716,20 +720,28 @@ class _ParcelSearchDialogState extends State<ParcelSearchDialog> {
             : context.l10n.parcelSearchPromptWithKo,
       );
     }
+    final places = _placesTile(context);
     if (rows.isEmpty) {
-      if (_controller.searching) return const SizedBox.shrink();
-      return _hint(
-        context,
-        needsKo ? Icons.place_outlined : Icons.search_off,
-        needsKo
-            ? context.l10n.parcelSearchNeedsKoHint(parsed.parcelNumber!)
-            : context.l10n.parcelSearchNoResults,
-        announce: true,
+      return Column(
+        children: [
+          ?places,
+          if (!_controller.searching)
+            Expanded(
+              child: _hint(
+                context,
+                needsKo ? Icons.place_outlined : Icons.search_off,
+                needsKo
+                    ? context.l10n.parcelSearchNeedsKoHint(parsed.parcelNumber!)
+                    : context.l10n.parcelSearchNoResults,
+                announce: true,
+              ),
+            ),
+        ],
       );
     }
     return ListView.separated(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      itemCount: rows.length + (needsKo ? 1 : 0),
+      itemCount: rows.length + (needsKo ? 1 : 0) + (places == null ? 0 : 1),
       separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, i) {
         if (needsKo && i == 0) {
@@ -738,8 +750,46 @@ class _ParcelSearchDialogState extends State<ParcelSearchDialog> {
             title: Text(context.l10n.parcelSearchNeedsKo(parsed.parcelNumber!)),
           );
         }
-        return _tile(context, rows[i - (needsKo ? 1 : 0)]);
+        final row = i - (needsKo ? 1 : 0);
+        return row < rows.length ? _tile(context, rows[row]) : places;
       },
+    );
+  }
+
+  /// Last row: asks OpenStreetMap for the typed place, then credits it.
+  Widget? _placesTile(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    if (_controller.placesFound) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+        child: Text(
+          PlaceSearchService.attribution,
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: cs.onSurfaceVariant),
+        ),
+      );
+    }
+    if (!_controller.canSearchPlaces) return null;
+    final failed = _controller.placesFailed;
+    return ListTile(
+      minVerticalPadding: 10,
+      leading: Icon(
+        failed ? Icons.cloud_off : Icons.public,
+        color: failed ? cs.error : cs.primary,
+      ),
+      title: Text(
+        context.l10n.parcelSearchPlaces(_controller.text.text.trim()),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text(
+        failed
+            ? context.l10n.parcelSearchPlacesFailed
+            : context.l10n.parcelSearchPlacesHint,
+      ),
+      onTap: _controller.searchingPlaces || _locatingKey != null
+          ? null
+          : () => unawaited(_controller.searchPlaces()),
     );
   }
 
@@ -753,6 +803,7 @@ class _ParcelSearchDialogState extends State<ParcelSearchDialog> {
       ParcelSuggestionKind.address => (Icons.home_outlined, Icons.my_location),
       ParcelSuggestionKind.street => (Icons.signpost_outlined, Icons.add),
       ParcelSuggestionKind.point => (Icons.pin_drop, Icons.my_location),
+      ParcelSuggestionKind.place => (Icons.public, Icons.my_location),
     };
     final tooltip = switch (s.kind) {
       ParcelSuggestionKind.ko => context.l10n.parcelSearchUseKo,

@@ -8,8 +8,11 @@ import 'package:gozdar/services/address_lookup_service.dart';
 import 'package:gozdar/services/cadastral_service.dart';
 import 'package:gozdar/services/ko_locator.dart';
 import 'package:gozdar/services/owner_lookup_service.dart';
+import 'package:gozdar/services/place_search_service.dart';
 import 'package:gozdar/theme/app_theme.dart';
 import 'package:gozdar/widgets/parcel_search_dialog.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -86,6 +89,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(found, const LatLng(45.655, 14.555));
     expect(find.byType(TextField), findsNothing);
+  });
+
+  testWidgets('OpenStreetMap is asked only on a tap, and the place opens', (
+    tester,
+  ) async {
+    var requests = 0;
+    var status = 500;
+    final original = PlaceSearchService.instance;
+    addTearDown(() => PlaceSearchService.instance = original);
+    PlaceSearchService.instance = PlaceSearchService(
+      client: MockClient((_) async {
+        requests++;
+        return http.Response(
+          '[{"lat":"45.62925","lon":"14.36722","name":"Masun",'
+          '"display_name":"Masun, Ilirska Bistrica"}]',
+          status,
+        );
+      }),
+      endpoint: () async => null,
+      minInterval: Duration.zero,
+    );
+    LatLng? found;
+    await open(tester, onPointFound: (p) => found = p);
+    await tester.enterText(find.byType(TextField), 'Masun');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.runAsync(() => Future.delayed(const Duration(seconds: 1)));
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(requests, 0);
+
+    final ask = find.text('Išči »Masun« v OpenStreetMap');
+    await tester.tap(ask);
+    await tester.pumpAndSettle();
+    expect(requests, 1);
+    expect(find.textContaining('ne odgovarja'), findsOneWidget);
+
+    status = 200;
+    await tester.tap(ask);
+    await tester.pumpAndSettle();
+    expect(ask, findsNothing);
+    expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
+    await tester.tap(find.textContaining('45.62925, 14.36722'));
+    await tester.pumpAndSettle();
+    expect(found, const LatLng(45.62925, 14.36722));
   });
 
   testWidgets('opens with the KO under the map centre preselected', (

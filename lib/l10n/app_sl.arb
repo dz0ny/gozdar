@@ -1631,6 +1631,16 @@
   "parcelSearchPromptWithKo": "Vnesite številko parcele (npr. 123/4), ime lastnika, naslov ali koordinate (npr. 46.0511, 14.5051).",
   "parcelSearchNeedsKoHint": "Za parcelo {number} izberite katastrsko občino: vnesite njeno ime.",
   "parcelSearchNoResults": "Ni zadetkov.",
+  "parcelSearchPlaces": "Išči »{query}« v OpenStreetMap",
+  "@parcelSearchPlaces": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelSearchPlacesHint": "Kraji, koče, vrhovi in naslovi. Besedilo se pošlje strežniku OpenStreetMap.",
+  "parcelSearchPlacesFailed": "OpenStreetMap ne odgovarja. Tapnite za nov poskus.",
   "parcelSearchNeedsKo": "Za parcelo {number} izberite katastrsko občino.",
   "@parcelSearchNotFound": {
     "placeholders": {

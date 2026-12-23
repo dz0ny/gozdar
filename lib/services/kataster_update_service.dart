@@ -27,6 +27,11 @@ class KatasterManifest {
   /// for a manifest from before the hashes.
   final Map<String, String> sha256;
 
+  /// Place search the app asks instead of the public Nominatim, or null for
+  /// the default. An empty string switches the search off. This changes the
+  /// service on every phone without an app update.
+  final String? placeSearchUrl;
+
   const KatasterManifest({
     required this.raw,
     required this.date,
@@ -37,6 +42,7 @@ class KatasterManifest {
     this.addressesBuilt,
     this.addressesBytes,
     this.sha256 = const {},
+    this.placeSearchUrl,
   });
 
   factory KatasterManifest.fromJson(Map<String, dynamic> j) {
@@ -61,6 +67,7 @@ class KatasterManifest {
             if (e.value is String)
               e.key.toString(): (e.value as String).toLowerCase(),
       },
+      placeSearchUrl: j['place_search_url']?.toString(),
     );
   }
 
@@ -176,7 +183,7 @@ class KatasterUpdateService {
   static const _keyManifest = 'kataster_update_manifest';
   static const checkInterval = Duration(days: 7);
 
-  /// How long a fetched manifest answers [trustedSha256] from memory.
+  /// How long a fetched manifest answers [latestManifest] from memory.
   static const hashMaxAge = Duration(minutes: 10);
 
   /// How long [trustedSha256] waits after a failed fetch before it tries
@@ -352,11 +359,15 @@ class KatasterUpdateService {
   }
 
   /// The SHA-256 of [fileName] from the manifest. The manifest comes over
-  /// HTTPS, so the hash can check a copy from a nearby phone. Fetches the
-  /// manifest when the one in memory is older than [hashMaxAge]; without
-  /// network the saved manifest answers, and the network is left alone for
-  /// [hashRetryAfter]. Null when no manifest lists the file. Never throws.
-  Future<String?> trustedSha256(String fileName) async {
+  /// HTTPS, so the hash can check a copy from a nearby phone. Null when no
+  /// manifest lists the file. Never throws.
+  Future<String?> trustedSha256(String fileName) async =>
+      (await latestManifest())?.sha256[fileName];
+
+  /// The manifest, fetched when the one in memory is older than
+  /// [hashMaxAge]; without network the saved one answers, and the network is
+  /// left alone for [hashRetryAfter]. Never throws.
+  Future<KatasterManifest?> latestManifest() async {
     await ParcelLookupService.instance.ready;
     await init();
     final now = clock();
@@ -376,10 +387,10 @@ class KatasterUpdateService {
       } on Object catch (e, s) {
         // Offline, or a manifest that cannot be read.
         _manifestFailedAt = now;
-        debugPrint('KatasterUpdateService.trustedSha256 failed: $e\n$s');
+        debugPrint('KatasterUpdateService.latestManifest failed: $e\n$s');
       }
     }
-    return _manifest?.sha256[fileName];
+    return _manifest;
   }
 
   /// Download everything the last [check] found outdated, with no prompt:

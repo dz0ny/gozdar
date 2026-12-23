@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../services/address_lookup_service.dart';
 import '../services/ko_locator.dart';
 import '../services/parcel_search_service.dart';
+import '../services/place_search_service.dart';
 
 /// State of the parcel-search sheet: the query, the selected KO and the
 /// suggestions. KO and parcel-number suggestions update on every keystroke;
@@ -26,23 +27,42 @@ class ParcelSearchController extends ChangeNotifier {
   List<ParcelSuggestion> _instant = const [];
   List<ParcelSuggestion> _addresses = const [];
   List<ParcelSuggestion> _owners = const [];
+  List<ParcelSuggestion>? _places;
+  bool _searchingPlaces = false;
+  bool _placesFailed = false;
   bool _searchingOwners = false;
   bool _searchingAddresses = false;
   Timer? _debounce;
   int _generation = 0;
+  int _placeSearch = 0;
   bool _disposed = false;
 
   bool get searchingOwners => _searchingOwners;
 
-  /// True while owner or address rows are still to come.
-  bool get searching => _searchingOwners || _searchingAddresses;
+  /// True while owner, address or place rows are still to come.
+  bool get searching =>
+      _searchingOwners || _searchingAddresses || _searchingPlaces;
+  bool get searchingPlaces => _searchingPlaces;
+
+  /// The last [searchPlaces] for this query got no answer.
+  bool get placesFailed => _placesFailed;
+
+  /// OpenStreetMap answered for this query, maybe with nothing.
+  bool get placesFound => _places != null;
+
+  /// Offer [searchPlaces]: the query could be a place and has no answer yet.
+  bool get canSearchPlaces =>
+      _places == null &&
+      PlaceSearchService.canSearch(text.text) &&
+      ParcelSearchService.point(text.text) == null;
   bool get hasQuery => text.text.trim().isNotEmpty;
 
-  /// Parcel and KO rows first, then addresses, then owners.
+  /// Parcel and KO rows first, then addresses, owners and places.
   List<ParcelSuggestion> get suggestions => [
     ..._instant,
     ..._addresses,
     ..._owners,
+    ...?_places,
   ];
 
   void setKo(KoInfo? ko) {
@@ -61,6 +81,9 @@ class ParcelSearchController extends ChangeNotifier {
         : ParcelSearchService.instant(query, ko: _ko);
     _addresses = const [];
     _owners = const [];
+    _places = null;
+    _placesFailed = false;
+    _searchingPlaces = false;
     _searchingOwners = false;
     _searchingAddresses = false;
     if (point != null) {
@@ -117,6 +140,29 @@ class ParcelSearchController extends ChangeNotifier {
     if (_disposed || generation != _generation) return;
     _owners = found;
     _searchingOwners = false;
+    notifyListeners();
+  }
+
+  /// Asks OpenStreetMap for the typed place. Only from a tap: its rules
+  /// forbid searching while typing, and the query leaves the phone.
+  Future<void> searchPlaces() async {
+    if (_searchingPlaces || !canSearchPlaces) return;
+    final query = text.text;
+    final search = ++_placeSearch;
+    _searchingPlaces = true;
+    _placesFailed = false;
+    notifyListeners();
+    List<ParcelSuggestion>? found;
+    try {
+      found = await ParcelSearchService.places(query);
+    } catch (e, s) {
+      // Not the message: it can hold the query.
+      debugPrint('Place search failed: ${e.runtimeType}\n$s');
+    }
+    if (_disposed || search != _placeSearch || !_searchingPlaces) return;
+    _places = found;
+    _placesFailed = found == null;
+    _searchingPlaces = false;
     notifyListeners();
   }
 
