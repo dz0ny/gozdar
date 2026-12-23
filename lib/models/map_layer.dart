@@ -138,6 +138,9 @@ class MapLayer {
   /// 2 m/px: a 256 px tile reaches that at zoom 17, a 512 px one at zoom 16.
   final int wmsTileSize;
 
+  /// Drawn from geometry bundled with the app: has no tiles to fetch.
+  final bool isLocalVector;
+
   /// Extra HTTP headers the tile source requires (e.g. mapy.cz rejects
   /// requests without a mapy.com Referer with 403).
   final Map<String, String> httpHeaders;
@@ -164,6 +167,7 @@ class MapLayer {
     this.httpHeaders = const {},
     this.wmsCrs,
     this.wmsTileSize = 256,
+    this.isLocalVector = false,
   });
 
   static const _mapyHeaders = {'Referer': 'https://mapy.com/'};
@@ -389,6 +393,7 @@ class MapLayer {
   /// Direct tile sources keep their own template, [isDirectWms] layers get a
   /// GetMap template with `{bbox}`, Slovenian layers use the proxy.
   String? resolveUrlTemplate(String? workerUrl) {
+    if (isLocalVector) return null;
     if (urlTemplate != null && urlTemplate!.isNotEmpty) {
       return urlTemplate;
     }
@@ -869,21 +874,16 @@ class MapLayer {
     category: OverlayCategory.administrativno,
   );
 
-  /// Državna meja - State border
+  /// Državna meja - State border, drawn by StateBorderLayer from the bundled
+  /// geometry.
   static const drzavnaMeja = MapLayer(
     type: MapLayerType.drzavnaMeja,
     name: 'Državna meja',
     attribution: '© GURS',
-    minZoom: 8,
     maxZoom: 19,
-    isWms: true,
-    wmsBaseUrl: 'https://prostor.zgs.gov.si/geoserver/wms?',
-    wmsLayers: ['pregledovalnik:maska_slo'],
-    wmsFormat: 'image/png',
-    isTransparent: true,
+    isLocalVector: true,
     isOverlay: true,
     category: OverlayCategory.administrativno,
-    tileRevision: 2,
   );
 
   // ============ FOREST MANAGEMENT LAYERS ============

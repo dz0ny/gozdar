@@ -11,6 +11,7 @@ import '../models/map_layer.dart';
 import '../services/location_settings.dart';
 import '../services/tile_cache_service.dart';
 import '../services/map_preferences_service.dart';
+import '../widgets/state_border_layer.dart';
 import '../l10n/l10n.dart';
 import '../utils/haptics.dart';
 
@@ -336,6 +337,7 @@ class _ParcelEditorState extends State<ParcelEditor> {
   List<Widget> _buildOverlayLayers() {
     return MapLayer.overlayLayers
         .where((layer) => _activeOverlays.contains(layer.type))
+        .where((layer) => !layer.isLocalVector)
         .map((layer) => _buildTileLayerForLayer(layer))
         .toList();
   }
@@ -567,6 +569,8 @@ class _ParcelEditorState extends State<ParcelEditor> {
                           tileBounds: layer.orthoCoverage,
                         ),
                     ..._buildOverlayLayers(),
+                    if (_activeOverlays.contains(MapLayerType.drzavnaMeja))
+                      const StateBorderLayer(),
 
                     // Draw polygon
                     if (_polygon.length >= 3)

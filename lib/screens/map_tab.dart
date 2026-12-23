@@ -72,6 +72,7 @@ import '../theme/motion.dart';
 import '../utils/haptics.dart';
 import '../utils/polygon_point.dart';
 import '../widgets/map_camera_animator.dart';
+import '../widgets/state_border_layer.dart';
 
 part 'map_tab/measurement_tool.dart';
 part 'map_tab/secnja.dart';
@@ -956,6 +957,11 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
                   drawLabelsLast: true,
                   polygons: _offlineOutlinePolygons,
                 ),
+              // Above the parcel outlines: they mostly share a line at the border.
+              if (mapProvider.activeOverlays.contains(
+                MapLayerType.drzavnaMeja,
+              ))
+                const StateBorderLayer(),
               // Pink highlight on the parcel under an open long-press sheet.
               if (_selectedParcel != null)
                 PolygonLayer(

@@ -91,7 +91,7 @@ keytool -genkey -v -keystore ~/android-keystores/gozdar-release-key.jks \
 
 ### Map Layers (`lib/models/map_layer.dart`)
 - **Base layers:** OSM, TopoMap, ESRI, Google, Ortofoto, DTK25
-- **Overlays:** WMS from `prostor.zgs.gov.si/geoserver/wms`
+- **Overlays:** WMS from `prostor.zgs.gov.si/geoserver/wms`; `isLocalVector` layers (Državna meja) are drawn from bundled geometry instead
 - **Visibility rule:** Slovenian overlays only show when base layer `isSlovenian == true`
 
 ## Localization

@@ -197,6 +197,13 @@ covered by `test/services/aes_file_decryptor_test.dart`.
 > Parcels region DBs are **not** encrypted (public cadastral geometry); only the
 > owners DB is.
 
+## State border — `assets/drzavna_meja.bin`
+
+`build_border.py` writes the state border the app bundles and draws as the
+"Državna meja" overlay: every vertex of the outer line of the GURS regions,
+without the coast, in the `poly` blob layout above. Run it again only when the
+register's border changes.
+
 ## 4c. Addresses (house numbers) — `addresses.sqlite`
 
 `build_addresses.py` turns the GURS **Register prostorskih enot / naslovi**

@@ -1643,7 +1643,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get layerDescHisnestevilke => 'Hišne številke';
 
   @override
-  String get layerDescDrzavnaMeja => 'Osenči vse onkraj meje';
+  String get layerDescDrzavnaMeja => 'Rumena črta po uradni meji';
 
   @override
   String get layerDescGozdneCeste => 'Ceste za spravilo lesa';

@@ -145,6 +145,7 @@ flutter:
     - icon.png
     - assets/regije.geojson
     - assets/ko_index.json
+    - assets/drzavna_meja.bin
     - assets/fonts/Roboto-Regular.ttf
     - assets/fonts/Roboto-Bold.ttf
 

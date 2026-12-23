@@ -1635,7 +1635,7 @@ class AppLocalizationsHr extends AppLocalizations {
   String get layerDescHisnestevilke => 'Kućni brojevi';
 
   @override
-  String get layerDescDrzavnaMeja => 'Zasjenča sve preko granice';
+  String get layerDescDrzavnaMeja => 'Žuta crta po službenoj granici';
 
   @override
   String get layerDescGozdneCeste => 'Ceste za izvoz drva';

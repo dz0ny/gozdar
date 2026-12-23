@@ -327,7 +327,8 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
     }
     // Slovenian maps don't cover Croatia.
     if (layer.isSlovenian && _croatianUi) return false;
-    return layer.resolveUrlTemplate(widget.workerUrl) != null;
+    return layer.isLocalVector ||
+        layer.resolveUrlTemplate(widget.workerUrl) != null;
   }
 
   /// The map shows Croatia: offer Croatian layers, not Slovenian ones.
@@ -732,7 +733,8 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
             !layer.name.toLowerCase().contains(_searchQuery)) {
           return false;
         }
-        return layer.resolveUrlTemplate(widget.workerUrl) != null;
+        return layer.isLocalVector ||
+            layer.resolveUrlTemplate(widget.workerUrl) != null;
       }).toList();
       return layers.isNotEmpty;
     }).toList();
@@ -783,7 +785,8 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
           !layer.name.toLowerCase().contains(_searchQuery)) {
         return false;
       }
-      return layer.resolveUrlTemplate(widget.workerUrl) != null;
+      return layer.isLocalVector ||
+          layer.resolveUrlTemplate(widget.workerUrl) != null;
     }).toList();
 
     // The Vlake (forest skid-road) overlay is not a WMS/tile MapLayer; it is a
