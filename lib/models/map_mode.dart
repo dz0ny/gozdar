@@ -17,6 +17,7 @@ enum MapMode {
       MapLayerType.katasterNazivi,
       MapLayerType.plastnice,
       MapLayerType.glavneCeste,
+      MapLayerType.drzavnaMeja,
     },
     bases: [
       MapLayer.ortofoto,
@@ -28,11 +29,11 @@ enum MapMode {
     overlays: [
       MapLayer.kataster,
       MapLayer.katasterNazivi,
+      MapLayer.drzavnaMeja,
       MapLayer.plastnice,
       MapLayer.glavneCeste,
       MapLayer.naselja,
       MapLayer.obcine,
-      MapLayer.drzavnaMeja,
       MapLayer.hrKataster,
       MapLayer.hrKatasterNazivi,
     ],
@@ -40,7 +41,11 @@ enum MapMode {
   parcele(
     defaultBase: MapLayerType.ortofoto,
     // One boundary layer: more of them draw the same lines in other colours.
-    defaultOverlays: {MapLayerType.kataster, MapLayerType.katasterNazivi},
+    defaultOverlays: {
+      MapLayerType.kataster,
+      MapLayerType.katasterNazivi,
+      MapLayerType.drzavnaMeja,
+    },
     bases: [
       MapLayer.ortofoto,
       MapLayer.ortofoto2023,
@@ -51,6 +56,7 @@ enum MapMode {
     overlays: [
       MapLayer.kataster,
       MapLayer.katasterNazivi,
+      MapLayer.drzavnaMeja,
       MapLayer.katastrskObcine,
       MapLayer.hisnestevilke,
       MapLayer.hrKatasterNazivi,
@@ -65,6 +71,7 @@ enum MapMode {
       MapLayerType.katasterNazivi,
       MapLayerType.plastnice,
       MapLayerType.gozdneCeste,
+      MapLayerType.drzavnaMeja,
     },
     bases: [
       MapLayer.dtk50,
@@ -77,6 +84,7 @@ enum MapMode {
     overlays: [
       MapLayer.kataster,
       MapLayer.katasterNazivi,
+      MapLayer.drzavnaMeja,
       MapLayer.plastnice,
       MapLayer.vode,
       MapLayer.gozdneCeste,
@@ -93,6 +101,7 @@ enum MapMode {
       MapLayerType.natura2000,
       MapLayerType.varovalniGozdovi,
       MapLayerType.gozdniRezervati,
+      MapLayerType.drzavnaMeja,
     },
     bases: [
       MapLayer.ortofoto,
@@ -103,6 +112,7 @@ enum MapMode {
     overlays: [
       MapLayer.kataster,
       MapLayer.katasterNazivi,
+      MapLayer.drzavnaMeja,
       MapLayer.natura2000,
       MapLayer.varovalniGozdovi,
       MapLayer.gozdniRezervati,

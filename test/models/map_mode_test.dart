@@ -116,8 +116,12 @@ void main() {
         'map_base_layer': 'dofIr',
         'map_overlays': ['sestoji'],
       });
-      // Its layers, plus the roads Pregled gained since.
-      final kept = {MapLayerType.sestoji, MapLayerType.glavneCeste};
+      // Its layers, plus the roads and the state border gained since.
+      final kept = {
+        MapLayerType.sestoji,
+        MapLayerType.glavneCeste,
+        MapLayerType.drzavnaMeja,
+      };
       expect(notifier.mode, MapMode.pregled);
       expect(notifier.currentBaseLayer, MapLayer.dofIr);
       expect(notifier.activeOverlays, kept);

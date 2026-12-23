@@ -962,9 +962,7 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
                   polygons: _offlineOutlinePolygons,
                 ),
               // Above the parcel outlines: they mostly share a line at the border.
-              if (mapProvider.activeOverlays.contains(
-                MapLayerType.drzavnaMeja,
-              ))
+              if (mapProvider.activeOverlays.contains(MapLayerType.drzavnaMeja))
                 const StateBorderLayer(),
               // Pink highlight on the parcel under an open long-press sheet.
               if (_selectedParcel != null)
@@ -1389,11 +1387,14 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
           debugPrint('Coordinate lookup failed: ${e.runtimeType}\n$s');
         }),
       ),
-      onRoadFound: (number) => unawaited(
-        _showRoadNumber(number).catchError((Object e, StackTrace s) {
-          debugPrint('Road lookup failed: ${e.runtimeType}\n$s');
-        }),
-      ),
+      onRoadFound: (number) {
+        setState(() => _searchedPoint = null);
+        unawaited(
+          _showRoadNumber(number).catchError((Object e, StackTrace s) {
+            debugPrint('Road lookup failed: ${e.runtimeType}\n$s');
+          }),
+        );
+      },
     );
   }
 

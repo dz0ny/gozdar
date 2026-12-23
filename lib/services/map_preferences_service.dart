@@ -20,6 +20,16 @@ class MapPreferencesService {
   /// Set once roads were added to a Pregled saved before they were in it.
   static const String _keyRoadsInPregled = 'map_roads_in_pregled';
 
+  /// Set once the state border was turned on in layers saved before it was
+  /// a default.
+  static const String _keyBorderShown = 'map_border_shown';
+
+  static const freshOverlays = {
+    MapLayerType.kataster,
+    MapLayerType.katasterNazivi,
+    MapLayerType.drzavnaMeja,
+  };
+
   // Default proxy URL
   static const String defaultWorkerUrl =
       'https://gozdar-proxy.dz0ny.workers.dev';
@@ -115,6 +125,16 @@ class MapPreferencesService {
     );
   }
 
+  /// Turns the state border on in every saved mode.
+  static void addBorder(Map<MapMode, ModeLayers> layers) {
+    for (final e in layers.entries.toList()) {
+      layers[e.key] = (
+        base: e.value.base,
+        overlays: {...e.value.overlays, MapLayerType.drzavnaMeja},
+      );
+    }
+  }
+
   static MapLayerType? _layerType(Object? name) {
     for (final type in MapLayerType.values) {
       if (type.name == name) return type;
@@ -203,8 +223,8 @@ class MapPreferencesService {
     final prefs = await SharedPreferences.getInstance();
     // Check if overlays key exists - if not, it's a fresh install
     if (!prefs.containsKey(_keyOverlays)) {
-      // Default overlays for fresh install: Kataster and Kataster z nazivi
-      return {MapLayerType.kataster, MapLayerType.katasterNazivi};
+      // Default overlays for fresh install: the cadastre and the state border
+      return {...freshOverlays};
     }
 
     final overlayNames = prefs.getStringList(_keyOverlays) ?? [];
@@ -244,10 +264,10 @@ class MapPreferencesService {
       } catch (_) {}
     }
 
-    // Default overlays for fresh install: Kataster and Kataster z nazivi
+    // Default overlays for fresh install: the cadastre and the state border
     Set<MapLayerType> overlays;
     if (!prefs.containsKey(_keyOverlays)) {
-      overlays = {MapLayerType.kataster, MapLayerType.katasterNazivi};
+      overlays = {...freshOverlays};
     } else {
       final overlayNames = prefs.getStringList(_keyOverlays) ?? [];
       overlays = <MapLayerType>{};
@@ -280,6 +300,14 @@ class MapPreferencesService {
         await saveOverlays(overlays);
       }
       await prefs.setBool(_keyRoadsInPregled, true);
+    }
+    // The same for the state border, in every mode.
+    if (prefs.getBool(_keyBorderShown) != true) {
+      addBorder(modeLayers);
+      overlays.add(MapLayerType.drzavnaMeja);
+      await saveModes(mode, modeLayers);
+      await saveOverlays(overlays);
+      await prefs.setBool(_keyBorderShown, true);
     }
 
     return MapState(

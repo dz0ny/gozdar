@@ -51,7 +51,7 @@ keytool -genkey -v -keystore ~/android-keystores/gozdar-release-key.jks \
 - `AddressLookupService` - Offline house numbers (`addresses.sqlite` from R2, built by `tools/parcels/build_addresses.py` from the GURS address register). Powers the address rows of the parcel search; tapping one opens the parcel under the house
 - `PlaceSearchService` - OpenStreetMap places via Nominatim, straight from the device. Its rules: only on a tap (never while typing), 1 request/s, cached, attributed. `place_search_url` in the R2 manifest switches the server
 - `HrOwnerService` - Croatian owners from oss.uredjenazemlja.hr: land registry (ZK sheet B, `/lr/lr-unit`) first, cadastre possessors (`/cad/parcel-info`) only as fallback
-- `MapPreferencesService` - Layer prefs (defaults: Ortofoto + Kataster + Kataster z nazivi)
+- `MapPreferencesService` - Layer prefs (defaults: Ortofoto + Kataster + Kataster z nazivi + Državna meja)
 - `SpeciesService` - Tree species (SharedPreferences, defaults: Smreka, Bukev, Jelka)
 - `OnboardingService` - First-run wizard (SharedPreferences)
 - `ExportService` - Excel (.xlsx) export
