@@ -2332,11 +2332,11 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get parcelSearchPromptNoKo =>
-      'Vnesite številko parcele, ime lastnika, naslov ali katastrsko občino.';
+      'Vnesite številko parcele, ime lastnika, naslov, katastrsko občino ali koordinate (npr. 46.0511, 14.5051).';
 
   @override
   String get parcelSearchPromptWithKo =>
-      'Vnesite številko parcele (npr. 123/4), ime lastnika ali naslov.';
+      'Vnesite številko parcele (npr. 123/4), ime lastnika, naslov ali koordinate (npr. 46.0511, 14.5051).';
 
   @override
   String parcelSearchNeedsKoHint(String number) {

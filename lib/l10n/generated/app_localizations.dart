@@ -3997,13 +3997,13 @@ abstract class AppLocalizations {
   /// No description provided for @parcelSearchPromptNoKo.
   ///
   /// In sl, this message translates to:
-  /// **'Vnesite številko parcele, ime lastnika, naslov ali katastrsko občino.'**
+  /// **'Vnesite številko parcele, ime lastnika, naslov, katastrsko občino ali koordinate (npr. 46.0511, 14.5051).'**
   String get parcelSearchPromptNoKo;
 
   /// No description provided for @parcelSearchPromptWithKo.
   ///
   /// In sl, this message translates to:
-  /// **'Vnesite številko parcele (npr. 123/4), ime lastnika ali naslov.'**
+  /// **'Vnesite številko parcele (npr. 123/4), ime lastnika, naslov ali koordinate (npr. 46.0511, 14.5051).'**
   String get parcelSearchPromptWithKo;
 
   /// No description provided for @parcelSearchNeedsKoHint.

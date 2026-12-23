@@ -19,7 +19,7 @@ import '../l10n/l10n.dart';
 /// Bottom sheet for finding a cadastral parcel with a single search field.
 ///
 /// The field autocompletes cadastral municipality names and codes, parcel
-/// numbers (`123`, `123/4`) and owner names. The KO the map is looking at is
+/// numbers (`123`, `123/4`) and owner names, and takes WGS84 coordinates. The KO the map is looking at is
 /// preselected as a removable chip; typing a KO name switches it. Tapping a
 /// parcel or owner suggestion fetches the geometry and hands it to
 /// [onParcelFound].
@@ -38,6 +38,9 @@ class ParcelSearchDialog extends StatefulWidget {
   /// can be added in a row. Completes with false when it was already saved.
   final Future<bool> Function(WfsParcel)? onQuickAdd;
 
+  /// Called with the typed coordinates; the sheet is closed by then.
+  final void Function(LatLng)? onPointFound;
+
   /// Where the map is looking, to preselect its KO. Defaults to the
   /// controller's camera centre.
   final LatLng? center;
@@ -49,6 +52,7 @@ class ParcelSearchDialog extends StatefulWidget {
     this.onAddressFound,
     this.onRoadFound,
     this.onQuickAdd,
+    this.onPointFound,
     this.center,
   });
 
@@ -69,6 +73,7 @@ class ParcelSearchDialog extends StatefulWidget {
     void Function(AddressHit)? onAddressFound,
     void Function(String number)? onRoadFound,
     Future<bool> Function(WfsParcel)? onQuickAdd,
+    void Function(LatLng)? onPointFound,
     LatLng? center,
   }) {
     if (center == null) {
@@ -94,6 +99,7 @@ class ParcelSearchDialog extends StatefulWidget {
         onAddressFound: onAddressFound,
         onRoadFound: onRoadFound,
         onQuickAdd: onQuickAdd,
+        onPointFound: onPointFound,
         center: center,
       ),
     );
@@ -192,6 +198,7 @@ class _ParcelSearchDialogState extends State<ParcelSearchDialog> {
   String _key(ParcelSuggestion s) => switch (s.kind) {
     ParcelSuggestionKind.address => 'address/${s.address?.id}',
     ParcelSuggestionKind.street => 'street/${s.title}',
+    ParcelSuggestionKind.point => 'point/${s.title}',
     _ => '${s.sifko}/${s.parcela}',
   };
 
@@ -349,6 +356,11 @@ class _ParcelSearchDialogState extends State<ParcelSearchDialog> {
         if (hit == null) return;
         Navigator.of(context).pop();
         widget.onAddressFound?.call(hit);
+      case ParcelSuggestionKind.point:
+        final point = s.point;
+        if (point == null) return;
+        Navigator.of(context).pop();
+        widget.onPointFound?.call(point);
       case ParcelSuggestionKind.parcel:
       case ParcelSuggestionKind.owner:
         _open(s);
@@ -691,7 +703,8 @@ class _ParcelSearchDialogState extends State<ParcelSearchDialog> {
         !rows.any(
           (s) =>
               s.kind == ParcelSuggestionKind.parcel ||
-              s.kind == ParcelSuggestionKind.address,
+              s.kind == ParcelSuggestionKind.address ||
+              s.kind == ParcelSuggestionKind.point,
         );
 
     if (!_controller.hasQuery) {
@@ -739,6 +752,7 @@ class _ParcelSearchDialogState extends State<ParcelSearchDialog> {
       ParcelSuggestionKind.ko => (Icons.place_outlined, Icons.add),
       ParcelSuggestionKind.address => (Icons.home_outlined, Icons.my_location),
       ParcelSuggestionKind.street => (Icons.signpost_outlined, Icons.add),
+      ParcelSuggestionKind.point => (Icons.pin_drop, Icons.my_location),
     };
     final tooltip = switch (s.kind) {
       ParcelSuggestionKind.ko => context.l10n.parcelSearchUseKo,

@@ -306,6 +306,10 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
 
   // Searched parcel from WFS query
   WfsParcel? _searchedParcel;
+
+  /// Coordinates typed into the search, shown as a pin until it is tapped,
+  /// the parcel sheet closes or another search replaces it.
+  LatLng? _searchedPoint;
   // Queried cadastral parcel shown as a tan dashed preview while the import dialog
   // is open (not yet saved to the database).
   CadastralParcel? _previewParcel;
@@ -1150,6 +1154,28 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
                 ),
               // All markers using the unified renderer
               MarkerLayer(markers: markerRenderer.getAllMarkers()),
+              if (_searchedPoint case final point?)
+                MarkerLayer(
+                  rotate: true,
+                  markers: [
+                    Marker(
+                      point: point,
+                      width: 48,
+                      height: 48,
+                      // The tip of the pin sits on the point.
+                      alignment: Alignment.topCenter,
+                      child: GestureDetector(
+                        onTap: () => setState(() => _searchedPoint = null),
+                        child: const Icon(
+                          Icons.location_pin,
+                          size: 48,
+                          color: Colors.blue,
+                          shadows: [Shadow(color: Colors.white, blurRadius: 6)],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               UserLocationLayer(
                 fix: _locationTracker.fix,
                 size: markerRenderer.getMarkerSize(30),
@@ -1346,13 +1372,21 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
     ParcelSearchDialog.show(
       context: context,
       mapController: _mapController,
-      onParcelFound: _handleParcelFound,
+      onParcelFound: (parcel) {
+        setState(() => _searchedPoint = null);
+        _handleParcelFound(parcel);
+      },
       onQuickAdd: _quickAddParcel,
       // The sheet takes a void callback. The error handler keeps a failure
       // of the lookup out of the lost-Future hole.
       onAddressFound: (hit) => unawaited(
         _handleAddressFound(hit).catchError((Object e, StackTrace s) {
           debugPrint('Address lookup failed: ${e.runtimeType}\n$s');
+        }),
+      ),
+      onPointFound: (point) => unawaited(
+        _handlePointFound(point).catchError((Object e, StackTrace s) {
+          debugPrint('Coordinate lookup failed: ${e.runtimeType}\n$s');
         }),
       ),
       onRoadFound: (number) => unawaited(

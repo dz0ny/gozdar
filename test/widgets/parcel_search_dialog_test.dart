@@ -30,6 +30,7 @@ void main() {
     LatLng? center = babnoCenter,
     void Function(AddressHit)? onAddressFound,
     Future<bool> Function(WfsParcel)? onQuickAdd,
+    void Function(LatLng)? onPointFound,
   }) async {
     ParcelSearchDialog.forgetLastSearch();
     tester.view.physicalSize = const Size(1080, 2200);
@@ -51,6 +52,7 @@ void main() {
                 onParcelFound: (_) {},
                 onAddressFound: onAddressFound,
                 onQuickAdd: onQuickAdd,
+                onPointFound: onPointFound,
               ),
               child: const Text('open'),
             ),
@@ -66,6 +68,25 @@ void main() {
     await tester.enterText(find.byType(TextField), text);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('typed coordinates are the only row and open the point', (
+    tester,
+  ) async {
+    LatLng? found;
+    await open(tester, onPointFound: (p) => found = p);
+    await type(tester, '45.655, 14.555');
+
+    expect(find.byType(ListTile), findsOneWidget);
+    expect(find.text('45.655000, 14.555000'), findsOneWidget);
+    expect(
+      find.widgetWithText(ListTile, 'KO BABNO POLJE (1651)'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byType(ListTile));
+    await tester.pumpAndSettle();
+    expect(found, const LatLng(45.655, 14.555));
+    expect(find.byType(TextField), findsNothing);
+  });
 
   testWidgets('opens with the KO under the map centre preselected', (
     tester,

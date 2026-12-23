@@ -55,11 +55,19 @@ class ParcelSearchController extends ChangeNotifier {
     _debounce?.cancel();
     _generation++; // drop any owner search still in flight
     final query = text.text;
-    _instant = ParcelSearchService.instant(query, ko: _ko);
+    final point = ParcelSearchService.point(query);
+    _instant = point != null
+        ? [point]
+        : ParcelSearchService.instant(query, ko: _ko);
     _addresses = const [];
     _owners = const [];
     _searchingOwners = false;
     _searchingAddresses = false;
+    if (point != null) {
+      // Coordinates name no owner or address.
+      notifyListeners();
+      return;
+    }
     final parsed = ParsedParcelQuery.parse(query);
     final wantOwners = parsed.parcelNumber == null && parsed.words.length >= 3;
     final wantAddresses =

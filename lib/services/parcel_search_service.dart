@@ -6,10 +6,11 @@ import 'ko_locator.dart';
 import 'owner_lookup_service.dart';
 import 'parcel_lookup_service.dart';
 import '../l10n/l10n.dart';
+import '../utils/coordinate_query.dart';
 
 /// [address] is a house number with a map point; [street] is a street name
-/// that completes the typed words.
-enum ParcelSuggestionKind { parcel, owner, ko, address, street }
+/// that completes the typed words; [point] is a typed coordinate.
+enum ParcelSuggestionKind { parcel, owner, ko, address, street, point }
 
 /// One row in the parcel-search suggestion list.
 class ParcelSuggestion {
@@ -31,6 +32,9 @@ class ParcelSuggestion {
   /// The house number (address suggestions).
   final AddressHit? address;
 
+  /// The typed coordinate (point suggestions).
+  final LatLng? coordinate;
+
   const ParcelSuggestion({
     required this.kind,
     required this.title,
@@ -39,10 +43,12 @@ class ParcelSuggestion {
     this.parcela,
     this.ko,
     this.address,
+    this.coordinate,
   });
 
-  /// Where the suggestion lies on the map (address suggestions).
-  LatLng? get point => address?.point;
+  /// Where the suggestion lies on the map (address and point
+  /// suggestions).
+  LatLng? get point => coordinate ?? address?.point;
 
   @override
   bool operator ==(Object other) =>
@@ -51,10 +57,12 @@ class ParcelSuggestion {
       other.sifko == sifko &&
       other.parcela == parcela &&
       other.address == address &&
+      other.coordinate == coordinate &&
       other.title == title;
 
   @override
-  int get hashCode => Object.hash(kind, sifko, parcela, address, title);
+  int get hashCode =>
+      Object.hash(kind, sifko, parcela, address, coordinate, title);
 }
 
 /// A search query split into its parcel-number token and the remaining words.
@@ -100,6 +108,22 @@ class ParcelSearchService {
 
   /// Fewest characters worth matching against KO names.
   static const minKoQueryLength = 2;
+
+  /// The row for typed WGS84 coordinates (see [parseCoordinates]), or null
+  /// when [query] is something else.
+  static ParcelSuggestion? point(String query) {
+    final point = parseCoordinates(query);
+    if (point == null) return null;
+    final ko = KoLocator.instance.koAt(point);
+    return ParcelSuggestion(
+      kind: ParcelSuggestionKind.point,
+      title:
+          '${point.latitude.toStringAsFixed(6)}, '
+          '${point.longitude.toStringAsFixed(6)}',
+      subtitle: ko == null ? null : L10n.current.parcelFoundKo(ko.label),
+      coordinate: point,
+    );
+  }
 
   /// Suggestions that need no I/O: the parcel number in the selected KO (or in
   /// the KOs the typed words name) and matching KO names.

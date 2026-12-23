@@ -2326,11 +2326,11 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String get parcelSearchPromptNoKo =>
-      'Unesite broj čestice, ime vlasnika, adresu ili katastarsku općinu.';
+      'Unesite broj čestice, ime vlasnika, adresu, katastarsku općinu ili koordinate (npr. 45.8150, 15.9819).';
 
   @override
   String get parcelSearchPromptWithKo =>
-      'Unesite broj čestice (npr. 123/4), ime vlasnika ili adresu.';
+      'Unesite broj čestice (npr. 123/4), ime vlasnika, adresu ili koordinate (npr. 45.8150, 15.9819).';
 
   @override
   String parcelSearchNeedsKoHint(String number) {

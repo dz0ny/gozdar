@@ -6,14 +6,36 @@ extension _Search on MapTabState {
   /// offline cadastre when a region is loaded, else from the ZGS service.
   /// Without a parcel the map only moves to the house.
   Future<void> _handleAddressFound(AddressHit hit) async {
+    _setState(() => _searchedPoint = null);
+    await _showParcelUnder(
+      hit.point,
+      onNoParcel: () => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(L10n.current.parcelSearchAddressNoParcel(hit.title)),
+        ),
+      ),
+    );
+  }
+
+  /// Coordinates from the search: a pin on the exact point, plus the parcel
+  /// under it where there is one.
+  Future<void> _handlePointFound(LatLng point) async {
+    _setState(() => _searchedPoint = point);
+    await _showParcelUnder(point);
+  }
+
+  Future<void> _showParcelUnder(
+    LatLng point, {
+    VoidCallback? onNoParcel,
+  }) async {
     final lookup = ++_addressLookup;
-    _camera.moveTo(hit.point, 18, reduced: Motion.reduced(context));
-    var parcel = ParcelLookupService.instance.parcelAt(hit.point);
+    _camera.moveTo(point, 18, reduced: Motion.reduced(context));
+    var parcel = ParcelLookupService.instance.parcelAt(point);
     if (parcel == null) {
       // The offline cadastre has no parcel here. The network can be slow.
       _setState(() => _addressQuery = lookup);
       try {
-        parcel = await CadastralService().queryParcelAtLocation(hit.point);
+        parcel = await CadastralService().queryParcelAtLocation(point);
       } finally {
         // A newer lookup has its own pill, or none.
         if (mounted && _addressQuery == lookup) {
@@ -27,11 +49,7 @@ extension _Search on MapTabState {
     // A newer address search owns the map now.
     if (!mounted || lookup != _addressLookup) return;
     if (parcel == null || parcel.polygon.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(L10n.current.parcelSearchAddressNoParcel(hit.title)),
-        ),
-      );
+      onNoParcel?.call();
       return;
     }
     await _handleParcelFound(
@@ -42,7 +60,7 @@ extension _Search on MapTabState {
             '${parcel.cadastralMunicipality} ${parcel.parcelNumber}',
         area: parcel.area,
         polygon: parcel.polygon,
-        referencePoint: hit.point,
+        referencePoint: point,
       ),
     );
   }
@@ -51,6 +69,7 @@ extension _Search on MapTabState {
   /// it. The blue outline marks it while the sheet is open, for parcels the
   /// offline cadastre does not have (those get the long press's own one).
   Future<void> _handleParcelFound(WfsParcel parcel) async {
+    final searchedPoint = _searchedPoint;
     if (parcel.polygon.isNotEmpty) {
       _camera.fitBounds(
         LatLngBounds.fromPoints(parcel.polygon),
@@ -70,6 +89,11 @@ extension _Search on MapTabState {
       // A newer search may already have replaced this parcel.
       if (outline && mounted && identical(_searchedParcel, parcel)) {
         _setState(() => _searchedParcel = null);
+      }
+      if (searchedPoint != null &&
+          mounted &&
+          identical(_searchedPoint, searchedPoint)) {
+        _setState(() => _searchedPoint = null);
       }
     }
   }
