@@ -1,0 +1,115 @@
+name: Warm build caches
+
+# A cache saved by a release belongs to that release's tag, and the next tag
+# can't read it. Caches saved on main are readable from every tag, so this
+# fills them here. The setup steps must stay the same as in release.yml, or the
+# cache keys stop matching.
+on:
+  push:
+    branches: [main]
+    paths:
+      - pubspec.lock
+      - android/**/*.gradle*
+      - android/**/gradle-wrapper.properties
+      - android/Gemfile.lock
+      - ios/Gemfile.lock
+      - .github/workflows/warm-caches.yml
+  # GitHub drops caches nobody read for 7 days. This also picks up new Flutter
+  # versions.
+  schedule:
+    - cron: "17 3 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: warm-caches
+  cancel-in-progress: true
+
+jobs:
+  # One job for Android and Linux: they share the Flutter and pub caches.
+  linux:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Java
+        id: java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: |
+            android/*.gradle*
+            android/**/*.gradle*
+            android/**/gradle-wrapper.properties
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+          pub-cache: true
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: android
+
+      - name: Download Flutter artifacts and packages
+        run: |
+          flutter precache --android --linux
+          flutter pub get
+
+      # Only a real release build downloads everything Gradle needs. It is
+      # signed with a throwaway key and never leaves the runner.
+      - name: Fill the Gradle cache
+        if: steps.java.outputs.cache-hit != 'true'
+        run: |
+          keytool -genkeypair -keystore android/release-keystore.jks \
+            -storetype JKS -storepass throwaway -keypass throwaway \
+            -alias throwaway -keyalg RSA -keysize 2048 -validity 1 \
+            -dname "CN=cache"
+          cat <<EOF > android/key.properties
+          storePassword=throwaway
+          keyPassword=throwaway
+          keyAlias=throwaway
+          storeFile=../release-keystore.jks
+          EOF
+          flutter build apk --release --flavor direct
+          flutter build appbundle --release --flavor play --dart-define=GOZDAR_PLAY_DISTRIBUTION=true
+
+  # One job for iOS and macOS, for the same reason.
+  apple:
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+          pub-cache: true
+
+      - name: Download Flutter artifacts and packages
+        run: |
+          flutter precache --ios --macos
+          flutter pub get
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          working-directory: ios
+          bundler-cache: true
