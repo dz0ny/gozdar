@@ -1,5 +1,60 @@
 part of '../map_tab.dart';
 
+/// RotateEnd and MoveEnd can both precede the start of a fling.
+class MapCameraSettler {
+  MapCameraSettler(this._settle);
+
+  final VoidCallback _settle;
+  Timer? _timer;
+
+  void onEvent(MapEvent event) {
+    final end =
+        event is MapEventMoveEnd ||
+        event is MapEventRotateEnd ||
+        event is MapEventFlingAnimationEnd ||
+        event is MapEventDoubleTapZoomEnd;
+    if (end) {
+      _timer?.cancel();
+      _timer = Timer(const Duration(milliseconds: 40), _settle);
+    } else if (event is MapEventMoveStart ||
+        event is MapEventRotateStart ||
+        event is MapEventFlingAnimationStart ||
+        event is MapEventDoubleTapZoomStart ||
+        (event is MapEventWithMove && event is! MapEventNonRotatedSizeChange)) {
+      _timer?.cancel();
+      // Not every move gets an end event (the app's own, wheel zooms), and a
+      // finger resting mid-drag should still load what is on screen.
+      if (event is MapEventWithMove) {
+        _timer = Timer(const Duration(milliseconds: 250), _settle);
+      }
+    }
+  }
+
+  void dispose() => _timer?.cancel();
+}
+
+/// Zoom and settle can request the same data before the worker replies.
+class PendingParcelQueries {
+  final _pending = <(LatLngBounds, bool, bool), Future<MapParcels>>{};
+
+  Future<MapParcels> load(
+    LatLngBounds padded,
+    bool labels,
+    bool categories,
+    Future<MapParcels> Function() query,
+  ) async {
+    final key = (padded, labels, categories);
+    final result = _pending[key] ??= query();
+    try {
+      return await result;
+    } finally {
+      if (identical(_pending[key], result)) _pending.remove(key);
+    }
+  }
+
+  void clear() => _pending.clear();
+}
+
 /// Offline kataster overlay and region downloads.
 extension _OfflineKataster on MapTabState {
   /// Invalidate the remembered padded query rect so the next
@@ -7,11 +62,7 @@ extension _OfflineKataster on MapTabState {
   /// changes what should be drawn (layer toggle, region load, recolour).
   void _invalidateOfflineQueryCache() => _offlineQueriedBounds = null;
 
-  /// Recompute the offline kataster polygons for the current viewport. Cheap
-  /// (synchronous indexed SQLite query), called on move/zoom settle. Queries a
-  /// padded bounds and remembers it so subsequent pans that stay inside skip the
-  /// query entirely. Clears the overlay when no offline DB is loaded or the map
-  /// is zoomed out, and rebuilds the cached polygon lists used by [build].
+  /// Query beyond the viewport so small pans can reuse the same layers.
   void _refreshOfflineParcels() {
     final generation = ++_offlineLoadGeneration;
     final svc = ParcelLookupService.instance;
@@ -30,8 +81,7 @@ extension _OfflineKataster on MapTabState {
           _offlineParcels = const [];
           _offlineExtraParts = const [];
           _publicParcelCategory = const {};
-          _offlineFillPolygons = const [];
-          _offlineOutlinePolygons = const [];
+          _vectors.setOffline(const [], const []);
         });
       }
       return;
@@ -73,25 +123,31 @@ extension _OfflineKataster on MapTabState {
     bool anyCategory,
     int generation,
   ) async {
-    MapParcels result;
-    try {
-      result = await MapParcelsWorker.instance.parcelsInBounds(
-        padded,
-        visible: visible,
-        categories: anyCategory,
-      );
-    } catch (e) {
-      debugPrint('Offline kataster worker failed, loading inline: $e');
-      result = MapParcels(
-        ParcelLookupService.instance.parcelsInBounds(
-          west: padded.west,
-          east: padded.east,
-          south: padded.south,
-          north: padded.north,
-        ),
-        const {},
-      );
-    }
+    final result = await _pendingParcels.load(
+      padded,
+      labels,
+      anyCategory,
+      () async {
+        try {
+          return await MapParcelsWorker.instance.parcelsInBounds(
+            padded,
+            visible: visible,
+            categories: anyCategory,
+          );
+        } catch (e) {
+          debugPrint('Offline kataster worker failed, loading inline: $e');
+          return MapParcels(
+            ParcelLookupService.instance.parcelsInBounds(
+              west: padded.west,
+              east: padded.east,
+              south: padded.south,
+              north: padded.north,
+            ),
+            const {},
+          );
+        }
+      },
+    );
     if (!mounted || generation != _offlineLoadGeneration) return;
 
     // A dense area holds more parcels than the limit: the worker returns the
@@ -108,12 +164,9 @@ extension _OfflineKataster on MapTabState {
     });
   }
 
-  /// Rebuild the cached fill/outline polygon lists from [_offlineParcels] and
-  /// the current category/label state. Call inside a [setState] (or wrap the
-  /// call). Used by [_refreshOfflineParcels] and by the recolour/label paths
-  /// that change appearance without re-querying.
+  /// Replace both layers together when parcels, colours or labels change.
   void _rebuildOfflinePolygons({required bool labels}) {
-    _offlineFillPolygons = [
+    final fills = <Polygon>[
       for (final p in _offlineParcels)
         if (_highlightCategory(p) case final cat?)
           Polygon(
@@ -129,9 +182,8 @@ extension _OfflineKataster on MapTabState {
       // Colour the outline by public-owner category when on; otherwise the
       // default red kataster outline.
       final color = _highlightCategory(p)?.color;
-      // No fill colour at all, not a transparent one: flutter_map then skips
-      // the fill path of every parcel on every frame and batches all the
-      // borders into one drawPath.
+      // A null fill skips the fill path. flutter_map calls drawPaths()
+      // after each polygon, even when adjacent borders have the same colour.
       return Polygon(
         points: p.polygon,
         borderColor: color ?? const Color(0xFFD50000),
@@ -162,7 +214,7 @@ extension _OfflineKataster on MapTabState {
         ),
       );
     }
-    _offlineOutlinePolygons = outlines;
+    _vectors.setOffline(fills, outlines);
   }
 
   /// Recolour the cached polygons after a category-highlight toggle without
@@ -204,13 +256,12 @@ extension _OfflineKataster on MapTabState {
   /// appear/disappear promptly. Otherwise the refresh is debounced so a
   /// continuous pinch runs at most a few queries instead of one per frame.
   void _onZoomChanged(double from, double to) {
+    _offlineZoomDebounce?.cancel();
     if (_crossesOverlayZoom(from, to)) {
-      _offlineZoomDebounce?.cancel();
       _refreshOfflineParcels();
       _refreshVlake();
       return;
     }
-    _offlineZoomDebounce?.cancel();
     _offlineZoomDebounce = Timer(const Duration(milliseconds: 200), () {
       if (!mounted) return;
       _refreshOfflineParcels();
@@ -315,6 +366,7 @@ extension _OfflineKataster on MapTabState {
         _setState(() {});
         // A new region's parcels just loaded — drop the remembered query rect so
         // the viewport (which may sit inside it) is re-queried against the new DB.
+        _pendingParcels.clear();
         _invalidateOfflineQueryCache();
         _refreshOfflineParcels();
         messenger.showSnackBar(

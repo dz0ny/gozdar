@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show compute;
+
 /// Lowest channel value that still counts as the white of a no-data area.
 /// The Croatian orthophotos are lossy, so their white is only nearly white.
 const _whiteFloor = 232;
@@ -29,6 +31,22 @@ const _feather = 6;
 /// [rgba] holds straight-alpha pixels and is changed in place. Returns false,
 /// with nothing changed, for a tile without an edge (all photo or all empty).
 bool cleanOrthoEdge(Uint8List rgba, int width, int height) {
+  if (!_hasEdge(rgba, width * height)) return false;
+  _cleanEdge(rgba, width, height);
+  return true;
+}
+
+// Check just alpha before allocating the distance and flood-fill buffers.
+bool _hasEdge(Uint8List rgba, int count) {
+  var empty = 0;
+  for (var i = 0; i < count; i++) {
+    if (rgba[i * 4 + 3] == 0) empty++;
+    if (empty >= _minEmpty && empty < i + 1) return true;
+  }
+  return false;
+}
+
+void _cleanEdge(Uint8List rgba, int width, int height) {
   final count = width * height;
   // Distance to the removed area in thirds of a pixel; 0 is removed.
   const far = 1 << 20;
@@ -41,7 +59,6 @@ bool cleanOrthoEdge(Uint8List rgba, int width, int height) {
       queue[tail++] = i;
     }
   }
-  if (tail < _minEmpty || tail == count) return false;
 
   bool isWhite(int i, int floor) =>
       rgba[i * 4] >= floor &&
@@ -114,18 +131,11 @@ bool cleanOrthoEdge(Uint8List rgba, int width, int height) {
     final alpha = i * 4 + 3;
     rgba[alpha] = fade <= 0 ? 0 : rgba[alpha] * fade ~/ (_feather * 3);
   }
-  return true;
 }
 
-/// [image] with its edge cleaned by [cleanOrthoEdge], or null when it has no
-/// edge. [image] is left for the caller to dispose.
-Future<ui.FrameInfo?> cleanedOrthoImage(ui.Image image) async {
-  final data = await image.toByteData(
-    format: ui.ImageByteFormat.rawStraightRgba,
-  );
-  if (data == null) return null;
-  final rgba = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-  if (!cleanOrthoEdge(rgba, image.width, image.height)) return null;
+Uint8List _processEdge((Uint8List, int, int) pixels) {
+  final (rgba, width, height) = pixels;
+  _cleanEdge(rgba, width, height);
   // Raw pixels are read back as premultiplied.
   for (var i = 0; i < rgba.length; i += 4) {
     final alpha = rgba[i + 3];
@@ -134,18 +144,54 @@ Future<ui.FrameInfo?> cleanedOrthoImage(ui.Image image) async {
     rgba[i + 1] = rgba[i + 1] * alpha ~/ 255;
     rgba[i + 2] = rgba[i + 2] * alpha ~/ 255;
   }
-  final buffer = await ui.ImmutableBuffer.fromUint8List(rgba);
-  final descriptor = ui.ImageDescriptor.raw(
-    buffer,
-    width: image.width,
-    height: image.height,
-    pixelFormat: ui.PixelFormat.rgba8888,
-  );
-  final codec = await descriptor.instantiateCodec();
-  // The pixels are read only now: release them after, not before.
-  final frame = await codec.getNextFrame();
-  codec.dispose();
-  descriptor.dispose();
-  buffer.dispose();
-  return frame;
+  return rgba;
+}
+
+/// Decode a single tile frame. The caller owns its image.
+Future<ui.FrameInfo> decodeTileFrame(ui.Codec codec) async {
+  try {
+    return await codec.getNextFrame();
+  } finally {
+    codec.dispose();
+  }
+}
+
+/// Leave [image] with the caller. A null result means use the original tile.
+Future<ui.FrameInfo?> cleanedOrthoImage(
+  ui.Image image, {
+  Uint8List Function((Uint8List, int, int)) process = _processEdge,
+}) async {
+  ui.ImmutableBuffer? buffer;
+  ui.ImageDescriptor? descriptor;
+  try {
+    final data = await image.toByteData(
+      format: ui.ImageByteFormat.rawStraightRgba,
+    );
+    if (data == null) return null;
+    final rgba = data.buffer.asUint8List(
+      data.offsetInBytes,
+      data.lengthInBytes,
+    );
+    final width = image.width;
+    final height = image.height;
+    if (!_hasEdge(rgba, width * height)) return null;
+
+    // Only send pixels to the isolate. The image stays on the UI isolate.
+    final cleaned = await compute(process, (rgba, width, height));
+    buffer = await ui.ImmutableBuffer.fromUint8List(cleaned);
+    descriptor = ui.ImageDescriptor.raw(
+      buffer,
+      width: width,
+      height: height,
+      pixelFormat: ui.PixelFormat.rgba8888,
+    );
+    // The codec can read the buffer until the frame is decoded.
+    return await decodeTileFrame(await descriptor.instantiateCodec());
+  } catch (_) {
+    // Cleanup is optional, even if the worker or raw decoder fails.
+    return null;
+  } finally {
+    descriptor?.dispose();
+    buffer?.dispose();
+  }
 }

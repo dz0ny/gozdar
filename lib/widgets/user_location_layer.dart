@@ -24,28 +24,29 @@ class UserLocationLayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<UserFix?>(
-      valueListenable: fix,
-      builder: (context, fix, _) {
-        if (fix == null) return const SizedBox.shrink();
-        return MarkerLayer(
-          markers: [
-            MapMarkerRenderer.userLocationMarker(
-              position: fix.position,
-              heading: fix.heading,
-              size: size,
-              color: color,
-            ),
-          ],
-        );
-      },
+    return RepaintBoundary(
+      child: ValueListenableBuilder<UserFix?>(
+        valueListenable: fix,
+        builder: (context, fix, _) {
+          if (fix == null) return const SizedBox.shrink();
+          return MarkerLayer(
+            markers: [
+              MapMarkerRenderer.userLocationMarker(
+                position: fix.position,
+                heading: fix.heading,
+                size: size,
+                color: color,
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
 
-/// Dotted line from the user to the navigation [target], redrawn on each
-/// [fix] without rebuilding the map tab.
-class NavigationLineLayer extends StatelessWidget {
+/// Dotted line from the user to the navigation [target].
+class NavigationLineLayer extends StatefulWidget {
   const NavigationLineLayer({
     super.key,
     required this.fix,
@@ -56,22 +57,36 @@ class NavigationLineLayer extends StatelessWidget {
   final LatLng target;
 
   @override
+  State<NavigationLineLayer> createState() => _NavigationLineLayerState();
+}
+
+class _NavigationLineLayerState extends State<NavigationLineLayer> {
+  (LatLng, LatLng)? _endpoints;
+  Widget? _line;
+
+  @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<UserFix?>(
-      valueListenable: fix,
-      builder: (context, fix, _) {
-        if (fix == null) return const SizedBox.shrink();
-        return PolylineLayer(
-          polylines: [
-            Polyline(
-              points: [fix.position, target],
-              color: Colors.orange.withValues(alpha: 0.6),
-              strokeWidth: 3,
-              pattern: const StrokePattern.dotted(),
-            ),
-          ],
-        );
-      },
+    return RepaintBoundary(
+      child: ValueListenableBuilder<UserFix?>(
+        valueListenable: widget.fix,
+        builder: (context, fix, _) {
+          if (fix == null) return const SizedBox.shrink();
+          // A compass turn changes neither endpoint.
+          final endpoints = (fix.position, widget.target);
+          if (_endpoints == endpoints) return _line!;
+          _endpoints = endpoints;
+          return _line = PolylineLayer(
+            polylines: [
+              Polyline(
+                points: [fix.position, widget.target],
+                color: Colors.orange.withValues(alpha: 0.6),
+                strokeWidth: 3,
+                pattern: const StrokePattern.dotted(),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

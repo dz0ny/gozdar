@@ -78,6 +78,7 @@ part 'map_tab/measurement_tool.dart';
 part 'map_tab/secnja.dart';
 part 'map_tab/point_placing.dart';
 part 'map_tab/offline_kataster.dart';
+part 'map_tab/vector_layers.dart';
 part 'map_tab/parcel_import.dart';
 part 'map_tab/layers_menu.dart';
 part 'map_tab/measurement.dart';
@@ -166,14 +167,7 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
   /// unless at least one category highlight is on.
   Map<String, PublicOwnerCategory> _publicParcelCategory = const {};
 
-  /// Prebuilt polygons for the two offline-kataster layers, rebuilt in
-  /// [_refreshOfflineParcels]/[_rebuildOfflinePolygons] rather than in
-  /// [build] so a plain rebuild (e.g. a marker animation) doesn't re-map
-  /// thousands of parcels. [_offlineFillPolygons] holds the public-owner
-  /// category tints (drawn under the outlines); [_offlineOutlinePolygons]
-  /// holds the red/category outlines and the parcel-number labels.
-  List<Polygon> _offlineFillPolygons = const [];
-  List<Polygon> _offlineOutlinePolygons = const [];
+  final _vectors = MapVectorLayers();
 
   /// Padded bounds the cached parcels were queried for, and the label/category
   /// state they were built with. While the viewport stays inside this rect and
@@ -188,9 +182,10 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
   /// query runs at most a few times per gesture instead of every frame.
   Timer? _offlineZoomDebounce;
 
-  /// Settles moves that end without a [MapEventMoveEnd]: the app's own camera
-  /// moves (search result, "show on map"), flings and double-tap zooms.
-  Timer? _cameraSettleDebounce;
+  late final _cameraSettler = MapCameraSettler(() {
+    if (mounted) _onCameraSettled(_mapController.camera);
+  });
+  final _pendingParcels = PendingParcelQueries();
 
   /// Country the view was in at the last settle (true: Croatia), for
   /// switching the base map at the border; null before the first.
@@ -200,11 +195,7 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
   /// base ([orthoPartnerInView]); true until the first check.
   bool _orthoPartnerInView = true;
 
-  /// Prebuilt Vlake polylines, rebuilt in [_refreshVlake] rather than in
-  /// [build] so a plain rebuild doesn't re-scan ~78k line bounding boxes.
-  List<Polyline> _vlakePolylines = const [];
-
-  /// Padded bounds [_vlakePolylines] were culled for. While the viewport stays
+  /// Padded bounds the Vlake lines were culled for. While the viewport stays
   /// inside this rect, [_refreshVlake] skips the scan entirely.
   LatLngBounds? _vlakeQueriedBounds;
 
@@ -371,8 +362,8 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
         bounds == null ||
         _currentZoom < _vlakeMinZoom) {
       _vlakeQueriedBounds = null;
-      if (_vlakePolylines.isNotEmpty) {
-        setState(() => _vlakePolylines = const []);
+      if (_vectors.vlake != null) {
+        setState(() => _vectors.setVlake(const []));
       }
       return;
     }
@@ -394,14 +385,14 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
     );
     _vlakeQueriedBounds = padded;
     setState(() {
-      _vlakePolylines = [
+      _vectors.setVlake([
         for (final l in lines)
           Polyline(
             points: l.points,
             color: const Color(0xFFFF6D00), // orange skid-road
             strokeWidth: 2.0,
           ),
-      ];
+      ]);
     });
   }
 
@@ -581,7 +572,7 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
   void dispose() {
     AuctionService.instance.removeListener(_onAuctionsChanged);
     _offlineZoomDebounce?.cancel();
-    _cameraSettleDebounce?.cancel();
+    _cameraSettler.dispose();
     _lifecycle.dispose();
     _locationTracker.dispose();
     _camera.dispose();
@@ -913,23 +904,7 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
                     event.source != MapEventSource.nonRotatedSizeChange) {
                   _camera.stop();
                 }
-                if (event is MapEventMoveEnd || event is MapEventRotateEnd) {
-                  _cameraSettleDebounce?.cancel();
-                  _onCameraSettled(event.camera);
-                } else if (event is MapEventMove ||
-                    event is MapEventFlingAnimationEnd ||
-                    event is MapEventDoubleTapZoomEnd) {
-                  // No MoveEnd follows these, so settle once they stop;
-                  // a gesture's own MoveEnd cancels this.
-                  _cameraSettleDebounce?.cancel();
-                  final camera = event.camera;
-                  _cameraSettleDebounce = Timer(
-                    const Duration(milliseconds: 250),
-                    () {
-                      if (mounted) _onCameraSettled(camera);
-                    },
-                  );
-                }
+                _cameraSettler.onEvent(event);
                 // Track zoom level for dynamic marker sizing
                 if (shouldApplyMapZoom(_currentZoom, event.camera.zoom)) {
                   final prevZoom = _currentZoom;
@@ -943,129 +918,89 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
             ),
             children: [
               ...layerRenderer.getAllTileLayers(),
-              // Offline kataster: cadastral parcel outlines from the local DB,
-              // shown instead of the online WMS proxy when an offline parcels
-              // database is loaded.
-              // Public-parcel (javne parcele) category fills, drawn *under* all
-              // outlines and without their own borders. Keeping fills in a
-              // separate lower layer stops a filled parcel from painting over
-              // an adjacent parcel's outline (which looked like doubled lines).
-              if (offlineKataster && _offlineFillPolygons.isNotEmpty)
-                PolygonLayer(polygons: _offlineFillPolygons),
-              // Cadastral outlines + parcel-number labels, drawn on top of the
-              // fills so every boundary is a single crisp line. Polygons are
-              // prebuilt in _refreshOfflineParcels; drawLabelsLast keeps label
-              // painting from interleaving with polygon painting.
-              if (offlineKataster && _offlineOutlinePolygons.isNotEmpty)
-                PolygonLayer(
-                  drawLabelsLast: true,
-                  polygons: _offlineOutlinePolygons,
-                ),
-              // Above the parcel outlines: they mostly share a line at the border.
-              if (mapProvider.activeOverlays.contains(MapLayerType.drzavnaMeja))
-                const StateBorderLayer(),
-              // Pink highlight on the parcel under an open long-press sheet.
-              if (_selectedParcel != null)
-                PolygonLayer(
-                  polygons: [
-                    Polygon(
-                      points: _selectedParcel!.polygon,
-                      color: const Color(0x33E91E63),
-                      borderColor: const Color(0xFFE91E63),
-                      borderStrokeWidth: 3,
-                    ),
-                  ],
-                ),
-              // The road whose details are open.
-              if (_highlightedRoad.isNotEmpty)
-                PolylineLayer(
-                  polylines: [
-                    for (final line in _highlightedRoad)
-                      Polyline(
-                        points: line,
-                        color: const Color(0xFFE91E63),
-                        strokeWidth: 6,
-                        borderColor: Colors.white,
-                        borderStrokeWidth: 2,
-                      ),
-                  ],
-                ),
-              // Mejniki: tappable boundary-point markers, per parcel — only
-              // the parcels toggled on from the long-press menu. Tapping one
-              // navigates to that boundary point (compass), like the saved
-              // parcel mejniki.
-              if (offlineKataster &&
-                  _mejnikiKeys.isNotEmpty &&
-                  _offlineParcels.isNotEmpty)
-                MarkerLayer(
-                  markers: [
-                    for (final p in _offlineParcels)
-                      if (_mejnikiKeys.contains(
-                        _parcelKey(p.cadastralMunicipality, p.parcelNumber),
-                      ))
-                        for (int i = 0; i < _vertexCount(p.polygon); i++)
-                          _mejnikMarker(p.polygon[i], i + 1, p.parcelNumber),
-                  ],
-                ),
-              // Embedded Vlake (forest skid-road) overlay. Polylines are
-              // prebuilt in _refreshVlake (viewport-culled with margin).
-              if (vlakeEnabled && _vlakePolylines.isNotEmpty)
-                PolylineLayer(polylines: _vlakePolylines),
-              ValueListenableBuilder<TileDownloadVisualState>(
-                valueListenable:
-                    _tileCacheService.downloadVisualStateListenable,
-                builder: (context, downloadState, _) {
-                  if (downloadState.overlays.isEmpty) {
-                    return const SizedBox.shrink();
-                  }
-                  return PolygonLayer(
-                    polygons: downloadState.overlays
-                        .map(
-                          (overlay) => Polygon(
-                            points: [
-                              LatLng(overlay.north, overlay.west),
-                              LatLng(overlay.north, overlay.east),
-                              LatLng(overlay.south, overlay.east),
-                              LatLng(overlay.south, overlay.west),
-                            ],
-                            color: Colors.cyan.withValues(alpha: 0.22),
-                            borderColor: Colors.cyan,
-                            borderStrokeWidth: 1.0,
-                          ),
-                        )
-                        .toList(),
-                  );
-                },
-              ),
-              // Court auctions in downloaded regions, gold, at every zoom
-              // like the saved parcels.
-              if (AuctionService.instance.visible &&
-                  AuctionService.instance.outlines.isNotEmpty)
-                PolygonLayer(
-                  polygons: [
-                    for (final p in AuctionService.instance.outlines)
+              MapVectorLayers.group([
+                // Draw tints first so they never cover adjacent borders.
+                if (offlineKataster) ?_vectors.fills,
+                if (offlineKataster) ?_vectors.outlines,
+                // Above the parcel outlines: they mostly share a line at the border.
+                if (mapProvider.activeOverlays.contains(
+                  MapLayerType.drzavnaMeja,
+                ))
+                  const StateBorderLayer(),
+                // Pink highlight on the parcel under an open long-press sheet.
+                if (_selectedParcel != null)
+                  PolygonLayer(
+                    polygons: [
                       Polygon(
-                        points: p.polygon,
-                        color: _auctionGold.withValues(alpha: 0.35),
-                        borderColor: _auctionGold,
-                        borderStrokeWidth: 3.0,
+                        points: _selectedParcel!.polygon,
+                        color: const Color(0x33E91E63),
+                        borderColor: const Color(0xFFE91E63),
+                        borderStrokeWidth: 3,
                       ),
-                  ],
-                ),
-              // Saved parcels as polygons
-              if (mapProvider.parcels.isNotEmpty)
-                PolygonLayer(
-                  polygons: mapProvider.parcels
-                      .map(
-                        (parcel) => Polygon(
-                          points: parcel.polygon,
-                          color: Colors.green.withValues(alpha: 0.2),
-                          borderColor: Colors.green,
-                          borderStrokeWidth: 2.0,
+                    ],
+                  ),
+                // The road whose details are open.
+                if (_highlightedRoad.isNotEmpty)
+                  PolylineLayer(
+                    polylines: [
+                      for (final line in _highlightedRoad)
+                        Polyline(
+                          points: line,
+                          color: const Color(0xFFE91E63),
+                          strokeWidth: 6,
+                          borderColor: Colors.white,
+                          borderStrokeWidth: 2,
                         ),
-                      )
-                      .toList(),
+                    ],
+                  ),
+                // Mejniki: tappable boundary-point markers, per parcel — only
+                // the parcels toggled on from the long-press menu. Tapping one
+                // navigates to that boundary point (compass), like the saved
+                // parcel mejniki.
+                if (offlineKataster &&
+                    _mejnikiKeys.isNotEmpty &&
+                    _offlineParcels.isNotEmpty)
+                  MarkerLayer(
+                    markers: [
+                      for (final p in _offlineParcels)
+                        if (_mejnikiKeys.contains(
+                          _parcelKey(p.cadastralMunicipality, p.parcelNumber),
+                        ))
+                          for (int i = 0; i < _vertexCount(p.polygon); i++)
+                            _mejnikMarker(p.polygon[i], i + 1, p.parcelNumber),
+                    ],
+                  ),
+                if (vlakeEnabled) ?_vectors.vlake,
+                ValueListenableBuilder<TileDownloadVisualState>(
+                  valueListenable:
+                      _tileCacheService.downloadVisualStateListenable,
+                  builder: (context, downloadState, _) {
+                    if (downloadState.overlays.isEmpty) {
+                      return const SizedBox.shrink();
+                    }
+                    return PolygonLayer(
+                      polygons: downloadState.overlays
+                          .map(
+                            (overlay) => Polygon(
+                              points: [
+                                LatLng(overlay.north, overlay.west),
+                                LatLng(overlay.north, overlay.east),
+                                LatLng(overlay.south, overlay.east),
+                                LatLng(overlay.south, overlay.west),
+                              ],
+                              color: Colors.cyan.withValues(alpha: 0.22),
+                              borderColor: Colors.cyan,
+                              borderStrokeWidth: 1.0,
+                            ),
+                          )
+                          .toList(),
+                    );
+                  },
                 ),
+                if (AuctionService.instance.visible)
+                  ?_vectors.auctions(AuctionService.instance.outlines),
+                ?_vectors.saved(mapProvider.parcels),
+              ]),
 
               // Queried parcel preview: theme tan with a thick dashed border,
               // so green always means "my parcel". Skipped when an offline

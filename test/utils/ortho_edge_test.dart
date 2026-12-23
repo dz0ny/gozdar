@@ -44,7 +44,7 @@ Future<ui.Image> load(ImageProvider provider) {
   return done.future;
 }
 
-Future<Uint8List> pngOf(Uint8List rgba) async {
+Future<ui.Image> imageOf(Uint8List rgba) {
   final done = Completer<ui.Image>();
   ui.decodeImageFromPixels(
     rgba,
@@ -53,11 +53,21 @@ Future<Uint8List> pngOf(Uint8List rgba) async {
     ui.PixelFormat.rgba8888,
     done.complete,
   );
-  final png = await (await done.future).toByteData(
-    format: ui.ImageByteFormat.png,
-  );
-  return png!.buffer.asUint8List();
+  return done.future;
 }
+
+Future<Uint8List> pngOf(Uint8List rgba) async {
+  final image = await imageOf(rgba);
+  try {
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    return png!.buffer.asUint8List();
+  } finally {
+    image.dispose();
+  }
+}
+
+Uint8List _fail((Uint8List, int, int) pixels) => throw StateError('worker');
+Uint8List _unchanged((Uint8List, int, int) pixels) => pixels.$1;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -98,12 +108,44 @@ void main() {
     expect(cleanOrthoEdge(tile(empty: size), size, size), isFalse);
   });
 
+  test(
+    'only tiles with at least 64 empty pixels and some photo go to the worker',
+    () async {
+      final almost = tile(empty: 1, white: 1);
+      setPixel(almost, 0, 0, const [100, 120, 80, 255]);
+      for (final rgba in [tile(empty: 0), tile(empty: size), almost]) {
+        final image = await imageOf(rgba);
+        addTearDown(image.dispose);
+        expect(await cleanedOrthoImage(image, process: _unchanged), isNull);
+      }
+      final edge = await imageOf(tile(empty: 1, white: 1));
+      addTearDown(edge.dispose);
+      final frame = await cleanedOrthoImage(edge, process: _unchanged);
+      expect(frame, isNotNull);
+      frame!.image.dispose();
+    },
+  );
+
+  test('worker failure leaves the original tile usable', () async {
+    final rgba = tile();
+    final image = await imageOf(rgba);
+    addTearDown(image.dispose);
+    expect(await cleanedOrthoImage(image, process: _fail), isNull);
+    final original = await image.toByteData(
+      format: ui.ImageByteFormat.rawStraightRgba,
+    );
+    expect(original!.buffer.asUint8List(), rgba);
+  });
+
   test('the tile image is cleaned while its cache key stays', () async {
     final inner = MemoryImage(await pngOf(tile()));
     final provider = OrthoEdgeImage(inner);
     expect(await provider.obtainKey(ImageConfiguration.empty), inner);
-    final data = await (await load(provider))
-        .toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+    final image = await load(provider);
+    addTearDown(image.dispose);
+    final data = await image.toByteData(
+      format: ui.ImageByteFormat.rawStraightRgba,
+    );
     final rgba = data!.buffer.asUint8List();
     expect(alphaAt(rgba, 14, 30), 0);
     final faded = (30 * size + 23) * 4;
@@ -116,6 +158,7 @@ void main() {
     final image = await load(
       OrthoEdgeImage(MemoryImage(await pngOf(tile(empty: 0, white: 0)))),
     );
+    addTearDown(image.dispose);
     expect(image.width, size);
   });
 

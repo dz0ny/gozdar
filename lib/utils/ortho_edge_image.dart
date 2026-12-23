@@ -22,9 +22,8 @@ class OrthoEdgeImage extends ImageProvider<Object> {
   ImageStreamCompleter loadImage(Object key, ImageDecoderCallback decode) =>
       inner.loadImage(key, (buffer, {getTargetSize}) async {
         final codec = await decode(buffer, getTargetSize: getTargetSize);
-        final frame = await codec.getNextFrame();
+        final frame = await decodeTileFrame(codec);
         final cleaned = await cleanedOrthoImage(frame.image);
-        codec.dispose();
         if (cleaned == null) return _DecodedFrame(frame);
         frame.image.dispose();
         return _DecodedFrame(cleaned);
@@ -42,7 +41,7 @@ class OrthoEdgeImage extends ImageProvider<Object> {
 class _DecodedFrame implements ui.Codec {
   _DecodedFrame(this._frame);
 
-  final ui.FrameInfo _frame;
+  ui.FrameInfo? _frame;
 
   @override
   int get frameCount => 1;
@@ -51,8 +50,16 @@ class _DecodedFrame implements ui.Codec {
   int get repetitionCount => 0;
 
   @override
-  Future<ui.FrameInfo> getNextFrame() async => _frame;
+  Future<ui.FrameInfo> getNextFrame() async {
+    final frame = _frame!;
+    _frame = null;
+    return frame;
+  }
 
   @override
-  void dispose() {} // the image belongs to whoever took the frame
+  void dispose() {
+    // The tile may be cancelled before the first frame is requested.
+    _frame?.image.dispose();
+    _frame = null;
+  }
 }

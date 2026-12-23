@@ -291,7 +291,7 @@ class ParcelPdfService {
         return null;
       }
       final codec = await ui.instantiateImageCodec(response.bodyBytes);
-      final image = (await codec.getNextFrame()).image;
+      final image = (await decodeTileFrame(codec)).image;
       if (!MapLayer.hasWhiteFringe(url)) return image;
       final cleaned = await cleanedOrthoImage(image);
       if (cleaned == null) return image;
