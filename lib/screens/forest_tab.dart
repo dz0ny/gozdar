@@ -26,9 +26,12 @@ import '../services/owner_lookup_service.dart';
 import '../services/secnja_share_flow.dart';
 import '../utils/formats.dart';
 import '../utils/parcel_labels.dart';
+import '../utils/text_fit.dart';
+import '../widgets/forest_summary_card.dart';
 import '../widgets/owner_list.dart';
 import '../widgets/parcel_silhouette.dart';
 import '../widgets/sheet_parts.dart';
+import '../widgets/wood_used_gauge.dart';
 
 /// Get icon and color for forest type
 (IconData, Color) getForestTypeIcon(ForestType type) {
@@ -533,6 +536,17 @@ class ForestTabState extends ConsumerState<ForestTab> {
       totalVolume += parcel.woodCut;
     }
 
+    final roomy = needsRoomyLayout(context);
+    final summary = ForestSummaryCard(
+      area: totalAreaFormatted,
+      parcels: '${displayParcels.length}',
+      trees: '$totalTrees',
+      cut: Fmt.m3(totalVolume, 1),
+      margin: roomy
+          ? const EdgeInsets.only(top: 4, bottom: 12)
+          : const EdgeInsets.fromLTRB(16, 16, 16, 4),
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.forestTitle),
@@ -587,38 +601,8 @@ class ForestTabState extends ConsumerState<ForestTab> {
               onRefresh: _pullToRefresh,
               child: Column(
                 children: [
-                  // Summary card - compact
-                  Card(
-                    margin: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _SummaryItem(
-                            icon: Icons.park,
-                            value: totalAreaFormatted,
-                            label: context.l10n.forestSummaryArea,
-                          ),
-                          _SummaryItem(
-                            icon: Icons.grid_view,
-                            value: '${displayParcels.length}',
-                            label: context.l10n.forestSummaryParcels,
-                          ),
-                          _SummaryItem(
-                            icon: Icons.nature,
-                            value: '$totalTrees',
-                            label: context.l10n.forestSummaryTrees,
-                          ),
-                          _SummaryItem(
-                            icon: Icons.inventory,
-                            value: Fmt.m3(totalVolume, 1),
-                            label: context.l10n.forestSummaryCut,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  // With large text it scrolls with the list instead.
+                  if (!roomy) summary,
 
                   // Parcels list. Top edge fades so cards sliding under the
                   // summary card don't leave a hard-clipped strip; the lists
@@ -665,7 +649,7 @@ class ForestTabState extends ConsumerState<ForestTab> {
                                                         .titleLarge
                                                         ?.copyWith(
                                                           color:
-                                                              Colors.grey[500],
+                                                              Colors.grey[400],
                                                         ),
                                                     textAlign: TextAlign.center,
                                                   ),
@@ -709,7 +693,7 @@ class ForestTabState extends ConsumerState<ForestTab> {
                                                         .titleLarge
                                                         ?.copyWith(
                                                           color:
-                                                              Colors.grey[500],
+                                                              Colors.grey[400],
                                                         ),
                                                   ),
                                                   const SizedBox(height: 8),
@@ -762,7 +746,11 @@ class ForestTabState extends ConsumerState<ForestTab> {
                                     ),
                                   ),
                             )
-                          : _buildGroupedParcelsList(context, displayParcels),
+                          : _buildGroupedParcelsList(
+                              context,
+                              displayParcels,
+                              header: roomy ? summary : null,
+                            ),
                     ),
                   ),
                 ],
@@ -771,7 +759,11 @@ class ForestTabState extends ConsumerState<ForestTab> {
     );
   }
 
-  Widget _buildGroupedParcelsList(BuildContext context, List<Parcel> parcels) {
+  Widget _buildGroupedParcelsList(
+    BuildContext context,
+    List<Parcel> parcels, {
+    Widget? header,
+  }) {
     // Group parcels by cadastral municipality (KO)
     final noKo = context.l10n.forestNoKo;
     final groupedParcels = <String, List<Parcel>>{};
@@ -787,7 +779,7 @@ class ForestTabState extends ConsumerState<ForestTab> {
 
     // Progressive enhancement: only show grouping if more than one KO
     if (groupedParcels.length <= 1) {
-      return _buildSimpleParcelsList(context, parcels);
+      return _buildSimpleParcelsList(context, parcels, header: header);
     }
 
     // Sort KOs, but put "Brez KO" at the end
@@ -810,8 +802,10 @@ class ForestTabState extends ConsumerState<ForestTab> {
 
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, _listFade, 16, 16),
-      itemCount: sortedKOs.length,
-      itemBuilder: (context, groupIndex) {
+      itemCount: sortedKOs.length + (header == null ? 0 : 1),
+      itemBuilder: (context, index) {
+        if (header != null && index == 0) return header;
+        final groupIndex = header == null ? index : index - 1;
         final ko = sortedKOs[groupIndex];
         final groupParcels = groupedParcels[ko]!;
         // Label the group with the cadastral municipality (KO) name, e.g.
@@ -897,12 +891,17 @@ class ForestTabState extends ConsumerState<ForestTab> {
     );
   }
 
-  Widget _buildSimpleParcelsList(BuildContext context, List<Parcel> parcels) {
+  Widget _buildSimpleParcelsList(
+    BuildContext context,
+    List<Parcel> parcels, {
+    Widget? header,
+  }) {
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, _listFade, 16, 16),
-      itemCount: parcels.length,
+      itemCount: parcels.length + (header == null ? 0 : 1),
       itemBuilder: (context, index) {
-        final parcel = parcels[index];
+        if (header != null && index == 0) return header;
+        final parcel = parcels[header == null ? index : index - 1];
         return _buildParcelCard(context, parcel);
       },
     );
@@ -926,6 +925,15 @@ class ForestTabState extends ConsumerState<ForestTab> {
     final owners = _ownersForParcel(parcel);
     final owner = ownerSummary(owners);
     final theme = Theme.of(context);
+    // Large text needs the card's whole width: the gauge and the share button
+    // move under it.
+    final roomy = needsRoomyLayout(context);
+    final trailing = _withSecnjaShare(
+      parcel,
+      parcel.woodAllowance > 0
+          ? WoodUsedGauge(percent: parcel.woodUsedPercent)
+          : const Icon(Icons.chevron_right),
+    );
     return Dismissible(
       key: Key('parcel_${parcel.id}'),
       direction: DismissDirection.endToStart,
@@ -969,7 +977,7 @@ class ForestTabState extends ConsumerState<ForestTab> {
               if (owner.isNotEmpty)
                 Text(
                   owner,
-                  overflow: TextOverflow.ellipsis,
+                  overflow: roomy ? null : TextOverflow.ellipsis,
                   style: TextStyle(color: theme.colorScheme.onSurface),
                 ),
               // Wraps: area, marks and the cut don't fit one line on phones.
@@ -980,8 +988,8 @@ class ForestTabState extends ConsumerState<ForestTab> {
                     Text(' · ', style: TextStyle(color: Colors.grey[400])),
                     Text(
                       '🪓 ${context.l10n.secnjaForCutCount(_secnjaCounts[parcel.id]!)}',
-                      style: const TextStyle(
-                        color: Colors.deepOrange,
+                      style: TextStyle(
+                        color: Colors.deepOrange[300],
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -991,95 +999,28 @@ class ForestTabState extends ConsumerState<ForestTab> {
                     if (parcel.treesCut > 0)
                       Text(
                         context.l10n.forestCountTrees(parcel.treesCut),
-                        style: TextStyle(color: Colors.orange[700]),
+                        style: TextStyle(color: Colors.orange[400]),
                       ),
                     if (parcel.treesCut > 0 && parcel.woodCut > 0)
                       Text(' · ', style: TextStyle(color: Colors.grey[400])),
                     if (parcel.woodCut > 0)
                       Text(
                         Fmt.m3(parcel.woodCut, 1),
-                        style: TextStyle(color: Colors.orange[700]),
+                        style: TextStyle(color: Colors.orange[400]),
                       ),
                   ],
                 ],
               ),
+              if (roomy && (parcel.woodAllowance > 0 || _secnjaUnsent(parcel)))
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: trailing,
+                ),
             ],
           ),
-          trailing: _withSecnjaShare(
-            parcel,
-            parcel.woodAllowance > 0
-                ? SizedBox(
-                    width: 50,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          '${Fmt.num(parcel.woodUsedPercent, 0)} %',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: parcel.woodUsedPercent >= 100
-                                ? Colors.red
-                                : parcel.woodUsedPercent >= 80
-                                ? Colors.orange
-                                : Colors.green,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(2),
-                          child: LinearProgressIndicator(
-                            value: parcel.woodUsedPercent / 100,
-                            minHeight: 4,
-                            backgroundColor: Colors.white12,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              parcel.woodUsedPercent >= 100
-                                  ? Colors.red
-                                  : parcel.woodUsedPercent >= 80
-                                  ? Colors.orange
-                                  : Colors.green,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                : const Icon(Icons.chevron_right),
-          ),
+          trailing: roomy ? null : trailing,
         ),
       ),
-    );
-  }
-}
-
-class _SummaryItem extends StatelessWidget {
-  final IconData icon;
-  final String value;
-  final String label;
-
-  const _SummaryItem({
-    required this.icon,
-    required this.value,
-    required this.label,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Icon(icon, size: 20, color: Colors.grey[400]),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(color: Colors.grey[500]),
-        ),
-      ],
     );
   }
 }

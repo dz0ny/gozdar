@@ -17,7 +17,7 @@ class AppTheme {
         onSecondaryContainer: Color(0xFFD4E8C8),
         tertiary: Color(0xFFE6A35E), // Amber/honey
         onTertiary: Color(0xFF2D1810),
-        error: Color(0xFFCF6679),
+        error: Color(0xFFE8909C), // Readable as text on cards too
         onError: Color(0xFF000000),
         surface: Color(0xFF1A2418), // Very dark forest green
         onSurface: Color(0xFFE8E4DF), // Warm off-white

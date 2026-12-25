@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gozdar/l10n/l10n.dart';
@@ -44,4 +45,32 @@ Future<void> pumpScaled(
     ),
   );
   await tester.pump();
+}
+
+/// Fails when a text is cut short (an ellipsis or a dropped line) or runs
+/// past the sides of the screen. Neither is reported as an overflow.
+/// Icons are texts too, but always fit.
+void expectNoCutText(
+  WidgetTester tester,
+  Finder root, {
+  Set<String> except = const {},
+}) {
+  final screen = tester.view.physicalSize.width;
+  for (final element
+      in find
+          .descendant(of: root, matching: find.byType(RichText))
+          .evaluate()) {
+    final paragraph = element.renderObject! as RenderParagraph;
+    final text = paragraph.text.toPlainText();
+    if (except.contains(text)) continue;
+    expect(paragraph.didExceedMaxLines, isFalse, reason: 'cut short: "$text"');
+    if (Scrollable.maybeOf(element, axis: Axis.horizontal) != null) continue;
+    final left = paragraph.localToGlobal(Offset.zero).dx;
+    expect(left, greaterThanOrEqualTo(-0.5), reason: 'off screen: "$text"');
+    expect(
+      left + paragraph.size.width,
+      lessThanOrEqualTo(screen + 0.5),
+      reason: 'off screen: "$text"',
+    );
+  }
 }

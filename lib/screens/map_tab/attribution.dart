@@ -157,7 +157,7 @@ extension _Attribution on MapTabState {
                 child: Text(
                   shortName,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: Theme.of(context).colorScheme.onPrimaryContainer,
                   ),
@@ -184,7 +184,7 @@ extension _Attribution on MapTabState {
           Text(
             url,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               color: Theme.of(context).colorScheme.primary,
             ),
           ),

@@ -125,38 +125,6 @@ extension _Measurement on MapTabState {
     return '${Fmt.num(area, 0)} m²';
   }
 
-  /// Compact segmented control to switch measurement display units.
-  Widget _measurementUnitSelector() {
-    final style = SegmentedButton.styleFrom(
-      visualDensity: VisualDensity.compact,
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      textStyle: Theme.of(context).textTheme.labelMedium,
-    );
-    if (_measurement.tool == _MeasurementTool.distance) {
-      return SegmentedButton<_DistanceUnit>(
-        style: style,
-        showSelectedIcon: false,
-        segments: const [
-          ButtonSegment(value: _DistanceUnit.meters, label: Text('m')),
-          ButtonSegment(value: _DistanceUnit.kilometers, label: Text('km')),
-        ],
-        selected: {_distanceUnit},
-        onSelectionChanged: (s) => _setState(() => _distanceUnit = s.first),
-      );
-    }
-    return SegmentedButton<_AreaUnit>(
-      style: style,
-      showSelectedIcon: false,
-      segments: const [
-        ButtonSegment(value: _AreaUnit.squareMeters, label: Text('m²')),
-        ButtonSegment(value: _AreaUnit.hectares, label: Text('ha')),
-      ],
-      selected: {_areaUnit},
-      onSelectionChanged: (s) => _setState(() => _areaUnit = s.first),
-    );
-  }
-
   String _measurementHintLabel() {
     if (!_measurement.isActive) {
       return L10n.current.mapTabHintStart;
@@ -183,31 +151,17 @@ extension _Measurement on MapTabState {
 
       return Marker(
         point: point,
-        width: 20,
-        height: 20,
-        child: Container(
-          decoration: BoxDecoration(
-            color: _measurement.tool == _MeasurementTool.area
-                ? Colors.deepPurple
-                : Colors.teal,
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.35),
-                blurRadius: 3,
-                offset: const Offset(0, 1),
-              ),
-            ],
-          ),
+        width: 48,
+        height: 48,
+        child: IgnorePointer(
           child: Center(
-            child: Text(
-              '${index + 1}',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 9,
-              ),
+            child: NumberedDot(
+              number: index + 1,
+              color: _measurement.tool == _MeasurementTool.area
+                  ? Colors.deepPurple
+                  : Colors.teal.shade700,
+              size: 22,
+              fontSize: 11,
             ),
           ),
         ),
@@ -230,84 +184,32 @@ extension _Measurement on MapTabState {
     );
   }
 
-  Widget _buildMeasurementPanel(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+  Widget _buildMeasurementPanel() {
     final isArea = _measurement.tool == _MeasurementTool.area;
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 0,
-      child: Material(
-        elevation: 8,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        color: cs.surface,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SheetHandle(),
-              SheetHeader(
-                // Same icons and tints as the Merjenje tiles.
-                icon: isArea ? Icons.square_foot : Icons.route,
-                color: isArea ? Colors.deepPurple.shade200 : Colors.teal,
-                title: isArea
-                    ? L10n.current.mapTabMeasureArea
-                    : L10n.current.mapTabMeasureDistance,
-                subtitle: _measurementHintLabel(),
-                onBack: _backFromMeasurement,
-              ),
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _measurementValueLabel(),
-                        style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(
-                              color: cs.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                      ),
-                    ),
-                    _measurementUnitSelector(),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              SheetTileRow([
-                SheetTile(
-                  icon: Icons.undo,
-                  label: L10n.current.mapTabUndo,
-                  color: cs.onSurfaceVariant,
-                  onTap: _measurement.points.isEmpty
-                      ? null
-                      : _undoMeasurementPoint,
-                ),
-                // Main action: add the point under the crosshair.
-                SheetTile(
-                  icon: Icons.add_location_alt,
-                  label: L10n.current.mapTabAddPoint,
-                  color: cs.primary,
-                  onTap: _measurement.isFinished
-                      ? null
-                      : _addMeasurementPointAtCrosshair,
-                ),
-                SheetTile(
-                  icon: Icons.check,
-                  label: L10n.current.mapTabFinish,
-                  color: Colors.green.shade300,
-                  onTap:
-                      (_measurement.hasEnoughPoints && !_measurement.isFinished)
-                      ? _finishMeasurement
-                      : null,
-                ),
-              ]),
-            ],
-          ),
+    return Positioned.fill(
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: MeasurementPanel(
+          isArea: isArea,
+          hint: _measurementHintLabel(),
+          value: _measurementValueLabel(),
+          units: isArea ? const ['m²', 'ha'] : const ['m', 'km'],
+          selectedUnit: isArea ? _areaUnit.index : _distanceUnit.index,
+          onUnitSelected: (i) => _setState(() {
+            if (isArea) {
+              _areaUnit = _AreaUnit.values[i];
+            } else {
+              _distanceUnit = _DistanceUnit.values[i];
+            }
+          }),
+          onBack: _backFromMeasurement,
+          onUndo: _measurement.points.isEmpty ? null : _undoMeasurementPoint,
+          onAddPoint: _measurement.isFinished
+              ? null
+              : _addMeasurementPointAtCrosshair,
+          onFinish: _measurement.hasEnoughPoints && !_measurement.isFinished
+              ? _finishMeasurement
+              : null,
         ),
       ),
     );

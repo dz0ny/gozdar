@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart';
 
+import '../utils/text_fit.dart';
+
 /// Solid borders and parcel numbers for the offline cadastre. Each extra
 /// part is a separate polygon. Replace the list when the data changes.
 ///
@@ -29,12 +31,14 @@ class _ParcelOutlineLayerState extends State<ParcelOutlineLayer> {
   @override
   Widget build(BuildContext context) {
     final camera = MapCamera.of(context);
+    final textScale = mapMarkerScale(context);
     var outlines = _outlines;
     if (outlines == null ||
         !identical(outlines.polygons, widget.polygons) ||
-        outlines.crs != camera.crs) {
+        outlines.crs != camera.crs ||
+        outlines.textScale != textScale) {
       outlines?.dispose();
-      outlines = _Outlines(widget.polygons, camera);
+      outlines = _Outlines(widget.polygons, camera, textScale);
       _outlines = outlines;
     }
     return MobileLayerTransformer(
@@ -61,9 +65,12 @@ class _Outlines {
   final List<Polygon> polygons;
   final Crs crs;
   final double zoom;
+
+  /// Parcel numbers follow the system text size ([mapMarkerScale]).
+  final double textScale;
   final List<_Chunk> chunks = [];
 
-  _Outlines(this.polygons, MapCamera camera)
+  _Outlines(this.polygons, MapCamera camera, this.textScale)
     : crs = camera.crs,
       zoom = camera.zoom {
     final scale = crs.scale(zoom);
@@ -103,7 +110,12 @@ class _Outlines {
       chunk.rings.add(ring);
       if (polygon.label != null) {
         chunk.labels.add(
-          _Label(polygon, bounds, camera.projectAtZoom(polygon.labelPosition)),
+          _Label(
+            polygon,
+            bounds,
+            camera.projectAtZoom(polygon.labelPosition),
+            textScale,
+          ),
         );
       }
     }
@@ -276,13 +288,16 @@ class _Label {
   final Rect bounds;
   final Offset position;
   final double margin;
+  final double textScale;
   double minScale;
   TextPainter? painter;
 
-  _Label(this.polygon, this.bounds, this.position)
+  _Label(this.polygon, this.bounds, this.position, this.textScale)
     : minScale = 20 / bounds.width,
       margin =
-          (polygon.labelStyle.fontSize ?? 14.0) * (polygon.label!.length + 1);
+          (polygon.labelStyle.fontSize ?? 14.0) *
+          textScale *
+          (polygon.label!.length + 1);
 
   void paint(
     Canvas canvas,
@@ -297,6 +312,7 @@ class _Label {
         text: TextSpan(text: polygon.label, style: polygon.labelStyle),
         textAlign: TextAlign.center,
         textDirection: TextDirection.ltr,
+        textScaler: TextScaler.linear(textScale),
       )..layout();
       painter = text;
       minScale = (text.width + 20) / bounds.width;

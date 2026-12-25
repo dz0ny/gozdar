@@ -117,7 +117,7 @@ class ParcelLogsCard extends StatelessWidget {
                             Text(
                               'GPS',
                               style: TextStyle(
-                                fontSize: 10,
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.green[300],
                               ),

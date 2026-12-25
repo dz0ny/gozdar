@@ -230,14 +230,15 @@ extension _ParcelImport on MapTabState {
   Widget _buildImportParcelPanel(BuildContext context) {
     final parcel = _pendingImportParcel!;
     final cs = Theme.of(context).colorScheme;
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 0,
+    return Positioned.fill(
       child: Align(
         alignment: Alignment.bottomCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
+          constraints: BoxConstraints(
+            maxWidth: 560,
+            // Leaves part of the map in view with large text.
+            maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+          ),
           child: Dismissible(
             key: const ValueKey('import-parcel-panel'),
             direction: DismissDirection.down,
@@ -251,7 +252,7 @@ extension _ParcelImport on MapTabState {
               ),
               child: SafeArea(
                 top: false,
-                child: Padding(
+                child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -290,7 +291,7 @@ extension _ParcelImport on MapTabState {
                           color: Colors.blue,
                           onTap: _printingParcel ? null : _confirmImportPanel,
                         ),
-                      ]),
+                      ], stackWhenTight: true),
                     ],
                   ),
                 ),

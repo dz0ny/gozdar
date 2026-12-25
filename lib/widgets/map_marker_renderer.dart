@@ -7,6 +7,7 @@ import '../utils/formats.dart';
 import '../models/parcel.dart';
 import '../models/log_entry.dart';
 import '../widgets/location_pointer.dart';
+import 'numbered_dot.dart';
 
 /// Handles rendering of various map markers
 class MapMarkerRenderer {
@@ -17,6 +18,9 @@ class MapMarkerRenderer {
   final List<LogEntry> geolocatedLogs;
   final LatLng? userPosition;
   final double? userHeading;
+
+  /// Growth of the pins with the system text (mapMarkerScale).
+  final double markerScale;
   final Color primaryColor;
   final Function(LatLng point, String name)? onLocationTap;
   final Function(MapLocation location)? onLocationLongPress;
@@ -30,6 +34,7 @@ class MapMarkerRenderer {
     required this.geolocatedLogs,
     this.userPosition,
     this.userHeading,
+    this.markerScale = 1,
     required this.primaryColor,
     this.onLocationTap,
     this.onLocationLongPress,
@@ -58,7 +63,7 @@ class MapMarkerRenderer {
     if (!showMarkers) return [];
 
     return locations.map((location) {
-      final size = getMarkerSize(30);
+      final size = getMarkerSize(30) * markerScale;
       final point = LatLng(location.latitude, location.longitude);
       return Marker(
         point: point,
@@ -128,31 +133,12 @@ class MapMarkerRenderer {
                         onParcelVertexTap!(point, '$pointName (${parcel.name})')
                   : null,
               child: Center(
-                child: Container(
-                  width: size,
-                  height: size,
-                  decoration: BoxDecoration(
-                    color: Colors.green,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: borderWidth),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.3),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
-                      ),
-                    ],
-                  ),
-                  child: Center(
-                    child: Text(
-                      '${i + 1}',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: fontSize,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
+                child: NumberedDot(
+                  number: i + 1,
+                  color: Colors.green.shade800,
+                  size: size,
+                  fontSize: fontSize,
+                  borderWidth: borderWidth,
                 ),
               ),
             ),
@@ -169,7 +155,7 @@ class MapMarkerRenderer {
     if (!showMarkers) return [];
 
     return geolocatedLogs.map((log) {
-      final size = getMarkerSize(25);
+      final size = getMarkerSize(25) * markerScale;
       final point = LatLng(log.latitude!, log.longitude!);
       return Marker(
         point: point,

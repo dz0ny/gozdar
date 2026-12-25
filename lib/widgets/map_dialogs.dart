@@ -5,6 +5,7 @@ import '../models/map_location.dart';
 import '../services/cadastral_service.dart';
 import '../services/owner_lookup_service.dart';
 import '../services/si_valuation_service.dart';
+import '../utils/text_fit.dart';
 import 'auction_sheet.dart';
 import 'owner_list.dart';
 import 'parcel_info_widgets.dart';
@@ -159,8 +160,10 @@ class MapDialogs {
             Expanded(
               child: Text(
                 text,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                maxLines: needsRoomyLayout(context) ? null : 2,
+                overflow: needsRoomyLayout(context)
+                    ? null
+                    : TextOverflow.ellipsis,
                 style: bold
                     ? Theme.of(context).textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w700)

@@ -22,15 +22,15 @@ extension _PointPlacing on MapTabState {
   }
 
   Widget _buildPointPlacingPanel() {
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 0,
-      child: PointPlacingPanel(
-        defaultName: L10n.current.pointDefaultName(_nextPointNumber),
-        onSave: (name) => unawaited(_savePointAtCrosshair(name)),
-        onLocate: _centerOnGpsLocation,
-        onCancel: _cancelPointPlacing,
+    return Positioned.fill(
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: PointPlacingPanel(
+          defaultName: L10n.current.pointDefaultName(_nextPointNumber),
+          onSave: (name) => unawaited(_savePointAtCrosshair(name)),
+          onLocate: _centerOnGpsLocation,
+          onCancel: _cancelPointPlacing,
+        ),
       ),
     );
   }

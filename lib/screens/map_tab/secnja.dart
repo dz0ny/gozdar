@@ -246,28 +246,28 @@ extension _Secnja on MapTabState {
   }
 
   Widget _buildSecnjaPanel() {
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 0,
-      child: SecnjaMarkingPanel(
-        title: _secnjaTitle,
-        place: _secnjaPlace,
-        count: _secnjaCount,
-        species: _secnjaSpeciesList,
-        selectedSpecies: _secnjaSpecies,
-        onSpeciesSelected: _selectSecnjaSpecies,
-        onAddSpecies: _addSecnjaSpecies,
-        onUndo: _secnjaSession.isEmpty ? null : _undoSecnjaMark,
-        onMark: _markSecnjaAtCrosshair,
-        onLocate: _centerOnGpsLocation,
-        onFinish: () => unawaited(_finishSecnjaMarking()),
-        marks: _secnjaMarks,
-        onShowMark: _showSecnjaMark,
-        onDeleteMark: (m) => unawaited(_deleteSecnjaMark(m)),
-        onShare: _secnjaParcelId != null && _secnjaCount > 0
-            ? () => unawaited(_shareSecnjaNow())
-            : null,
+    return Positioned.fill(
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: SecnjaMarkingPanel(
+          title: _secnjaTitle,
+          place: _secnjaPlace,
+          count: _secnjaCount,
+          species: _secnjaSpeciesList,
+          selectedSpecies: _secnjaSpecies,
+          onSpeciesSelected: _selectSecnjaSpecies,
+          onAddSpecies: _addSecnjaSpecies,
+          onUndo: _secnjaSession.isEmpty ? null : _undoSecnjaMark,
+          onMark: _markSecnjaAtCrosshair,
+          onLocate: _centerOnGpsLocation,
+          onFinish: () => unawaited(_finishSecnjaMarking()),
+          marks: _secnjaMarks,
+          onShowMark: _showSecnjaMark,
+          onDeleteMark: (m) => unawaited(_deleteSecnjaMark(m)),
+          onShare: _secnjaParcelId != null && _secnjaCount > 0
+              ? () => unawaited(_shareSecnjaNow())
+              : null,
+        ),
       ),
     );
   }

@@ -377,7 +377,7 @@ class _BatchDetailScreenState extends ConsumerState<BatchDetailScreen> {
                                         style: Theme.of(context)
                                             .textTheme
                                             .bodySmall
-                                            ?.copyWith(color: Colors.grey[500]),
+                                            ?.copyWith(color: Colors.grey[400]),
                                       ),
                                     ],
                                   ),
@@ -387,7 +387,7 @@ class _BatchDetailScreenState extends ConsumerState<BatchDetailScreen> {
                                     style: Theme.of(context)
                                         .textTheme
                                         .bodyMedium
-                                        ?.copyWith(color: Colors.grey[500]),
+                                        ?.copyWith(color: Colors.grey[400]),
                                   ),
                                 ],
                               ),
@@ -419,14 +419,14 @@ class _BatchDetailScreenState extends ConsumerState<BatchDetailScreen> {
                                   Icon(
                                     Icons.calendar_today,
                                     size: 14,
-                                    color: Colors.grey[500],
+                                    color: Colors.grey[400],
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
                                     Fmt.dateTime(_batch.createdAt),
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: Colors.grey[500],
+                                      color: Colors.grey[400],
                                     ),
                                   ),
                                   if (_batch.hasLocation) ...[
@@ -434,7 +434,7 @@ class _BatchDetailScreenState extends ConsumerState<BatchDetailScreen> {
                                     Icon(
                                       Icons.location_on,
                                       size: 14,
-                                      color: Colors.grey[500],
+                                      color: Colors.grey[400],
                                     ),
                                     const SizedBox(width: 4),
                                     Flexible(
@@ -442,7 +442,7 @@ class _BatchDetailScreenState extends ConsumerState<BatchDetailScreen> {
                                         '${_batch.latitude!.toStringAsFixed(4)}, ${_batch.longitude!.toStringAsFixed(4)}',
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: Colors.grey[500],
+                                          color: Colors.grey[400],
                                         ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -474,7 +474,7 @@ class _BatchDetailScreenState extends ConsumerState<BatchDetailScreen> {
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleLarge
-                                        ?.copyWith(color: Colors.grey[500]),
+                                        ?.copyWith(color: Colors.grey[400]),
                                   ),
                                   const SizedBox(height: 8),
                                   Text(

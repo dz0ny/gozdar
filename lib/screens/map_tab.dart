@@ -73,6 +73,10 @@ import '../utils/haptics.dart';
 import '../utils/polygon_point.dart';
 import '../widgets/map_camera_animator.dart';
 import '../widgets/parcel_outline_layer.dart';
+import '../widgets/attribution_chip.dart';
+import '../widgets/measurement_panel.dart';
+import '../widgets/numbered_dot.dart';
+import '../utils/text_fit.dart';
 import '../widgets/state_border_layer.dart';
 
 part 'map_tab/measurement_tool.dart';
@@ -257,31 +261,11 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
           showCompassForTarget();
         },
         child: Center(
-          child: Container(
-            width: 22,
-            height: 22,
-            decoration: BoxDecoration(
-              color: Colors.green,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 2),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.3),
-                  blurRadius: 4,
-                  offset: const Offset(0, 1),
-                ),
-              ],
-            ),
-            child: Center(
-              child: Text(
-                '$number',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
+          child: NumberedDot(
+            number: number,
+            color: Colors.green.shade800,
+            size: 22,
+            fontSize: 11,
           ),
         ),
       ),
@@ -793,6 +777,7 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
       locations: mapProvider.locations,
       parcels: mapProvider.parcels,
       geolocatedLogs: mapProvider.geolocatedLogs,
+      markerScale: mapMarkerScale(context),
       primaryColor: Theme.of(context).colorScheme.primary,
       onLocationTap: (point, name) => setNavigationTarget(
         NavigationTarget(location: point, name: name),
@@ -1036,11 +1021,14 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
                       label: L10n.current.mapTabParcelLabel(
                         _searchedParcel!.label,
                       ),
-                      labelStyle: const TextStyle(
-                        color: Colors.blue,
+                      // PolygonLayer ignores the system text size.
+                      labelStyle: TextStyle(
+                        color: Colors.blue.shade900,
                         fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                        shadows: [Shadow(color: Colors.white, blurRadius: 2)],
+                        fontSize: 14 * mapMarkerScale(context),
+                        shadows: const [
+                          Shadow(color: Colors.white, blurRadius: 2),
+                        ],
                       ),
                     ),
                   ],
@@ -1206,7 +1194,7 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
           if (_measurement.isActive && !_measurement.isFinished)
             _buildMeasurementCrosshair(context),
 
-          if (_measurement.isActive) _buildMeasurementPanel(context),
+          if (_measurement.isActive) _buildMeasurementPanel(),
 
           if (_secnjaMarking)
             const Positioned.fill(
@@ -1234,37 +1222,15 @@ class MapTabState extends ConsumerState<MapTab> with TickerProviderStateMixin {
           // Hidden while measuring so it doesn't overlap the measurement panel.
           if (!_measurement.isActive && !_secnjaMarking && !_pointPlacing)
             Positioned(
-              bottom: 4,
-              left: 4,
-              child: GestureDetector(
-                onTap: _showUsageRightsDialog,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.info_outline,
-                        color: Colors.white,
-                        size: 10,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        _buildAttributionText(),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 9,
-                        ),
-                      ),
-                    ],
-                  ),
+              bottom: 0,
+              left: 0,
+              right: 4,
+              child: Align(
+                alignment: Alignment.bottomLeft,
+                heightFactor: 1,
+                child: AttributionChip(
+                  text: _buildAttributionText(),
+                  onTap: _showUsageRightsDialog,
                 ),
               ),
             ),

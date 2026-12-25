@@ -1217,7 +1217,9 @@ class _ParcelDetailScreenState extends ConsumerState<ParcelDetailScreen> {
                     const SizedBox(width: 8),
                     Text(
                       context.l10n.commonDelete,
-                      style: const TextStyle(color: Colors.red),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                     ),
                   ],
                 ),

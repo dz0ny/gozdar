@@ -93,7 +93,7 @@ class UpdateBanner extends StatelessWidget {
               if (release != null)
                 Text(
                   context.l10n.updateVersion(release.version),
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
                 ),
             ],
           ),
@@ -108,14 +108,14 @@ class UpdateBanner extends StatelessWidget {
         ),
         const SizedBox(width: 4),
         IconButton(
-          icon: const Icon(Icons.close, color: Colors.white70, size: 20),
+          icon: const Icon(Icons.close, color: Colors.white, size: 20),
           onPressed: () {
             updateService.dismiss();
             onDismiss?.call();
           },
           tooltip: context.l10n.commonClose,
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         ),
       ],
     );
@@ -158,7 +158,7 @@ class UpdateBanner extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 '$percent%',
-                style: const TextStyle(color: Colors.white70, fontSize: 11),
+                style: const TextStyle(color: Colors.white, fontSize: 12),
               ),
             ],
           ),
@@ -187,7 +187,7 @@ class UpdateBanner extends StatelessWidget {
               ),
               Text(
                 context.l10n.updateReadyHint,
-                style: TextStyle(color: Colors.white70, fontSize: 12),
+                style: TextStyle(color: Colors.white, fontSize: 12),
               ),
             ],
           ),
@@ -225,7 +225,7 @@ class UpdateBanner extends StatelessWidget {
               if (updateService.errorMessage != null)
                 Text(
                   updateService.errorMessage!,
-                  style: const TextStyle(color: Colors.white70, fontSize: 11),
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -242,14 +242,14 @@ class UpdateBanner extends StatelessWidget {
         ),
         const SizedBox(width: 4),
         IconButton(
-          icon: const Icon(Icons.close, color: Colors.white70, size: 20),
+          icon: const Icon(Icons.close, color: Colors.white, size: 20),
           onPressed: () {
             updateService.reset();
             onDismiss?.call();
           },
           tooltip: context.l10n.commonClose,
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         ),
       ],
     );

@@ -710,7 +710,7 @@ class _TileDownloadDialogState extends State<TileDownloadDialog> {
             onPressed: () => Navigator.pop(dialogContext, true),
             child: Text(
               context.l10n.commonDelete,
-              style: const TextStyle(color: Colors.red),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
         ],

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
@@ -7,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import '../models/map_layer.dart';
 import '../models/map_mode.dart';
 import '../services/public_parcel_settings.dart';
+import '../utils/text_fit.dart';
 import 'layer_descriptions.dart';
 import 'layer_preview.dart';
 import 'map_mode_ui.dart';
@@ -101,7 +104,8 @@ class MapLayerSelector extends StatefulWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.75,
+        // Large text needs the height.
+        initialChildSize: needsRoomyLayout(context) ? 0.95 : 0.75,
         minChildSize: 0.5,
         maxChildSize: 0.95,
         builder: (context, scrollController) => Container(
@@ -193,8 +197,32 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
     super.dispose();
   }
 
+  static const _tabStyle = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0.2,
+  );
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final roomy = needsRoomyLayout(context);
+    // The icon, its margin and one line of text.
+    final tabHeight = math.max(
+      56.0,
+      30 + MediaQuery.textScalerOf(context).scale(13) * 1.5,
+    );
+    final tabs = [
+      if (_hasModes) (Icons.explore_outlined, l10n.mapwTabPurpose),
+      (Icons.layers, l10n.mapwTabBase),
+      (Icons.tune, l10n.mapwTabOverlays),
+    ];
+    // Equal tabs while every label fits its share, else tabs as wide as
+    // their labels in a row that scrolls sideways.
+    final share = (MediaQuery.sizeOf(context).width - 40) / tabs.length - 8;
+    final tabsFit = tabs.every(
+      (t) => textFits(context, t.$2, style: _tabStyle, width: share),
+    );
     return SafeArea(
       child: Column(
         children: [
@@ -219,8 +247,11 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
                 Expanded(
                   child: Text(
                     context.l10n.mapwLayersTitle,
-                    style: Theme.of(context).textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.bold),
+                    style:
+                        (roomy
+                                ? Theme.of(context).textTheme.titleLarge
+                                : Theme.of(context).textTheme.headlineSmall)
+                            ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                 ),
                 IconButton(
@@ -240,6 +271,9 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
             ),
             child: TabBar(
               controller: _tabController,
+              isScrollable: !tabsFit,
+              tabAlignment: tabsFit ? null : TabAlignment.start,
+              labelPadding: EdgeInsets.symmetric(horizontal: tabsFit ? 4 : 12),
               indicator: BoxDecoration(
                 color: Theme.of(context).colorScheme.primary,
                 borderRadius: BorderRadius.circular(12),
@@ -256,11 +290,7 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
               unselectedLabelColor: Theme.of(context)
                   .colorScheme
                   .onSurfaceVariant,
-              labelStyle: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.2,
-              ),
+              labelStyle: _tabStyle,
               unselectedLabelStyle: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
@@ -270,25 +300,13 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
               splashFactory: NoSplash.splashFactory,
               overlayColor: WidgetStateProperty.all(Colors.transparent),
               tabs: [
-                if (_hasModes)
+                for (final (icon, label) in tabs)
                   Tab(
-                    height: 56,
-                    icon: const Icon(Icons.explore_outlined, size: 22),
+                    height: tabHeight,
+                    icon: Icon(icon, size: 22),
                     iconMargin: const EdgeInsets.only(bottom: 4),
-                    text: context.l10n.mapwTabPurpose,
+                    text: label,
                   ),
-                Tab(
-                  height: 56,
-                  icon: const Icon(Icons.layers, size: 22),
-                  iconMargin: const EdgeInsets.only(bottom: 4),
-                  text: context.l10n.mapwTabBase,
-                ),
-                Tab(
-                  height: 56,
-                  icon: const Icon(Icons.tune, size: 22),
-                  iconMargin: const EdgeInsets.only(bottom: 4),
-                  text: context.l10n.mapwTabOverlays,
-                ),
               ],
             ),
           ),
@@ -350,23 +368,27 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       children: [
-        SizedBox(
-          height: 112,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: modes.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (context, i) {
-              final m = modes[i];
-              return _buildModeChip(
-                m,
-                selected: m == mode,
-                onTap: () {
-                  if (m == mode) return;
-                  _showModeLayers(m, widget.onModeChanged!(m));
-                },
-              );
-            },
+        // As tall as the longest label needs.
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 112),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (i, m) in modes.indexed) ...[
+                  if (i > 0) const SizedBox(width: 10),
+                  _buildModeChip(
+                    m,
+                    selected: m == mode,
+                    onTap: () {
+                      if (m == mode) return;
+                      _showModeLayers(m, widget.onModeChanged!(m));
+                    },
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -438,11 +460,26 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
       for (final l in mode.overlays)
         if (defaults.overlays.contains(l.type)) l,
     ];
+    final label = mode.label(context.l10n);
+    final labelStyle = Theme.of(context).textTheme.labelMedium?.copyWith(
+      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+      color: selected ? colorScheme.primary : null,
+      height: 1.1,
+    );
+    // Wide enough for the longest word, bold as when selected.
+    final width = math.max(
+      84.0,
+      longestWordWidth(
+        context,
+        label,
+        style: labelStyle?.copyWith(fontWeight: FontWeight.w700),
+      ),
+    );
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: SizedBox(
-        width: 84,
+        width: width,
         child: Column(
           children: [
             DecoratedBox(
@@ -464,17 +501,7 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              mode.label(context.l10n),
-              maxLines: 2,
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? colorScheme.primary : null,
-                height: 1.1,
-              ),
-            ),
+            Text(label, textAlign: TextAlign.center, style: labelStyle),
           ],
         ),
       ),
@@ -529,7 +556,10 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
               widget.onDownloadTiles!();
             },
             icon: const Icon(Icons.download, size: 20),
-            label: Text(context.l10n.mapwDownloadOffline),
+            label: Text(
+              context.l10n.mapwDownloadOffline,
+              textAlign: TextAlign.center,
+            ),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
               shape: RoundedRectangleBorder(
@@ -573,6 +603,13 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
   Widget _buildBaseLayerCard(MapLayer layer) {
     final isSelected = _selectedBaseLayer.type == layer.type;
     final colorScheme = Theme.of(context).colorScheme;
+    // Large text gets the card's full width under the preview.
+    final roomy = needsRoomyLayout(context);
+    final description = Text(
+      layerDescription(context.l10n, layer.type),
+      style: Theme.of(context).textTheme.bodyMedium
+          ?.copyWith(color: colorScheme.onSurfaceVariant),
+    );
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
@@ -598,40 +635,48 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
         },
         child: Padding(
           padding: const EdgeInsets.all(10),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              LayerPreview(
-                layers: [layer],
-                workerUrl: widget.workerUrl,
-                center: widget.center,
-                size: 64,
-                fallbackIcon: _getBaseLayerIcon(layer.type),
-              ),
-              const SizedBox(width: 16),
-              // Text
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      layer.name,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: isSelected ? colorScheme.onSurface : null,
-                      ),
+              Row(
+                children: [
+                  LayerPreview(
+                    layers: [layer],
+                    workerUrl: widget.workerUrl,
+                    center: widget.center,
+                    size: 64,
+                    fallbackIcon: _getBaseLayerIcon(layer.type),
+                  ),
+                  const SizedBox(width: 16),
+                  // Text
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          layer.name,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: isSelected
+                                    ? colorScheme.onSurface
+                                    : null,
+                              ),
+                        ),
+                        if (!roomy) ...[const SizedBox(height: 2), description],
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      layerDescription(context.l10n, layer.type),
-                      style: Theme.of(context).textTheme.bodyMedium
-                          ?.copyWith(color: colorScheme.onSurfaceVariant),
+                  ),
+                  // Check icon
+                  if (isSelected)
+                    Icon(
+                      Icons.check_circle,
+                      color: colorScheme.primary,
+                      size: 28,
                     ),
-                  ],
-                ),
+                ],
               ),
-              // Check icon
-              if (isSelected)
-                Icon(Icons.check_circle, color: colorScheme.primary, size: 28),
+              if (roomy) ...[const SizedBox(height: 8), description],
             ],
           ),
         ),
@@ -654,8 +699,7 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
         icon: const Icon(Icons.file_upload, size: 20),
         label: Text(
           context.l10n.mapwImportGeodata,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
         ),
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(48),
@@ -713,7 +757,9 @@ class _MapLayerSelectorState extends State<MapLayerSelector>
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Text(label, style: theme.textTheme.bodySmall),
+                      Flexible(
+                        child: Text(label, style: theme.textTheme.bodySmall),
+                      ),
                     ],
                   ),
               ],

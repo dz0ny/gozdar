@@ -48,60 +48,47 @@ class _PointPlacingPanelState extends State<PointPlacingPanel> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final l10n = context.l10n;
-    return Material(
-      elevation: 8,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      color: cs.surface,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          // Stay above the keyboard while the name is edited.
-          padding: EdgeInsets.fromLTRB(
-            12,
-            0,
-            12,
-            12 + MediaQuery.of(context).viewInsets.bottom,
+    // Stay above the keyboard while the name is edited.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: keyboard),
+      child: CrosshairPanel(
+        mainTile: 1,
+        coversCrosshair: keyboard > 0,
+        tiles: [
+          SheetTile(
+            icon: Icons.my_location,
+            label: l10n.secnjaHere,
+            color: cs.onSurfaceVariant,
+            onTap: widget.onLocate,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SheetHandle(),
-              SheetHeader(
-                icon: Icons.location_on,
-                color: pointPinColor,
-                title: l10n.pointPlaceTitle,
-                onBack: widget.onCancel,
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _name,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _save(),
-                decoration: InputDecoration(
-                  labelText: l10n.pointPlaceName,
-                  border: const OutlineInputBorder(),
-                  isDense: true,
-                ),
-              ),
-              const SizedBox(height: 8),
-              SheetTileRow([
-                SheetTile(
-                  icon: Icons.my_location,
-                  label: l10n.secnjaHere,
-                  color: cs.onSurfaceVariant,
-                  onTap: widget.onLocate,
-                ),
-                SheetTile(
-                  icon: Icons.check,
-                  label: l10n.secnjaFinish,
-                  color: Colors.green.shade400,
-                  onTap: _save,
-                ),
-              ]),
-            ],
+          SheetTile(
+            icon: Icons.check,
+            label: l10n.secnjaFinish,
+            color: Colors.green.shade400,
+            onTap: _save,
           ),
-        ),
+        ],
+        children: [
+          const SheetHandle(),
+          SheetHeader(
+            icon: Icons.location_on,
+            color: pointPinColor,
+            title: l10n.pointPlaceTitle,
+            onBack: widget.onCancel,
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _name,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _save(),
+            decoration: InputDecoration(
+              labelText: l10n.pointPlaceName,
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+        ],
       ),
     );
   }

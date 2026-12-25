@@ -498,7 +498,7 @@ class _LogsTabState extends ConsumerState<LogsTab> {
                       '${Fmt.num(f.toNm(m3), 2)} NM';
                 },
                 style: Theme.of(context).textTheme.bodyLarge
-                    ?.copyWith(color: Colors.grey[500]),
+                    ?.copyWith(color: Colors.grey[400]),
               ),
             ],
           );
@@ -510,7 +510,7 @@ class _LogsTabState extends ConsumerState<LogsTab> {
               Text(
                 context.l10n.logsCountLogs(provider.entryCount),
                 style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(color: Colors.grey[500]),
+                    ?.copyWith(color: Colors.grey[400]),
               ),
               const SizedBox(height: 4),
               // Species for new logs: a chip with a caret so it
@@ -651,7 +651,7 @@ class _LogsTabState extends ConsumerState<LogsTab> {
                   Text(
                     context.l10n.logsEmptyTitle,
                     style: Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(color: Colors.grey[500]),
+                        ?.copyWith(color: Colors.grey[400]),
                   ),
                   const SizedBox(height: 8),
                   Text(

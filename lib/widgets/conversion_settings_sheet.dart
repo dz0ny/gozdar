@@ -126,7 +126,7 @@ class _ConversionSettingsSheetState extends State<ConversionSettingsSheet> {
           ),
           Text(
             context.l10n.logsConvPrmDesc,
-            style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+            style: TextStyle(fontSize: 12, color: Colors.grey[400]),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -173,7 +173,7 @@ class _ConversionSettingsSheetState extends State<ConversionSettingsSheet> {
           ),
           Text(
             context.l10n.logsConvNmDesc,
-            style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+            style: TextStyle(fontSize: 12, color: Colors.grey[400]),
           ),
           const SizedBox(height: 8),
           Wrap(

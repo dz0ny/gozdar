@@ -145,7 +145,7 @@ class _SavedBatchesSheetState extends ConsumerState<SavedBatchesSheet> {
                               const SizedBox(height: 16),
                               Text(
                                 context.l10n.logsSavedSheetEmpty,
-                                style: TextStyle(color: Colors.grey[500]),
+                                style: TextStyle(color: Colors.grey[400]),
                               ),
                             ],
                           ),
@@ -217,7 +217,7 @@ class _SavedBatchesSheetState extends ConsumerState<SavedBatchesSheet> {
                                                     .textTheme
                                                     .bodySmall
                                                     ?.copyWith(
-                                                      color: Colors.grey[500],
+                                                      color: Colors.grey[400],
                                                     ),
                                               ),
                                             ],
@@ -231,7 +231,7 @@ class _SavedBatchesSheetState extends ConsumerState<SavedBatchesSheet> {
                                                 .textTheme
                                                 .bodyMedium
                                                 ?.copyWith(
-                                                  color: Colors.grey[500],
+                                                  color: Colors.grey[400],
                                                 ),
                                           ),
                                           const SizedBox(width: 8),
@@ -248,7 +248,7 @@ class _SavedBatchesSheetState extends ConsumerState<SavedBatchesSheet> {
                                           Icon(
                                             Icons.label_outline,
                                             size: 14,
-                                            color: Colors.grey[500],
+                                            color: Colors.grey[400],
                                           ),
                                           const SizedBox(width: 4),
                                           Expanded(
@@ -273,14 +273,14 @@ class _SavedBatchesSheetState extends ConsumerState<SavedBatchesSheet> {
                                             Icon(
                                               Icons.location_on,
                                               size: 14,
-                                              color: Colors.grey[500],
+                                              color: Colors.grey[400],
                                             ),
                                             const SizedBox(width: 4),
                                           ],
                                           Icon(
                                             Icons.access_time,
                                             size: 14,
-                                            color: Colors.grey[500],
+                                            color: Colors.grey[400],
                                           ),
                                           const SizedBox(width: 4),
                                           Text(
@@ -299,7 +299,7 @@ class _SavedBatchesSheetState extends ConsumerState<SavedBatchesSheet> {
                                           batch.notes!,
                                           style: TextStyle(
                                             fontSize: 12,
-                                            color: Colors.grey[500],
+                                            color: Colors.grey[400],
                                           ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
