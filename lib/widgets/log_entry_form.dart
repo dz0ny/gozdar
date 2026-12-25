@@ -328,9 +328,11 @@ class _LogEntryFormState extends State<LogEntryForm> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          context.l10n.logsFormVolumeModeTitle,
-                          style: Theme.of(context).textTheme.titleMedium,
+                        Expanded(
+                          child: Text(
+                            context.l10n.logsFormVolumeModeTitle,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
                         ),
                         Switch(
                           value: _isCalculateMode,
@@ -417,29 +419,31 @@ class _LogEntryFormState extends State<LogEntryForm> {
                           color: Theme.of(context).colorScheme.secondary,
                         ),
                         const SizedBox(width: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              context.l10n.logsFormCalculatedVolume,
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSecondaryContainer,
-                                  ),
-                            ),
-                            Text(
-                              Fmt.m3(_calculatedVolume!),
-                              style: Theme.of(context).textTheme.titleLarge
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSecondaryContainer,
-                                  ),
-                            ),
-                          ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                context.l10n.logsFormCalculatedVolume,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSecondaryContainer,
+                                    ),
+                              ),
+                              Text(
+                                Fmt.m3(_calculatedVolume!),
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSecondaryContainer,
+                                    ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -475,6 +479,7 @@ class _LogEntryFormState extends State<LogEntryForm> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
+                    isExpanded: true,
                     // Only use selected species if it exists in available species
                     initialValue:
                         _selectedSpecies != null &&

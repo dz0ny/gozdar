@@ -14,6 +14,7 @@ import '../router/route_names.dart';
 import 'batch_detail_screen.dart';
 import '../services/species_service.dart';
 import '../theme/motion.dart';
+import '../utils/text_fit.dart';
 import '../utils/formats.dart';
 import '../utils/haptics.dart';
 import '../widgets/log_card.dart';
@@ -474,177 +475,195 @@ class _LogsTabState extends ConsumerState<LogsTab> {
           // A slow reload can replace the list with the loading indicator.
           final added = provider.lastAddedId != _shownLastId;
           _shownLastId = provider.lastAddedId;
-          return RefreshIndicator(
-            onRefresh: () =>
-                ref.read(logsNotifierProvider.notifier).loadLogEntries(),
-            child: Column(
-              children: [
-                // Volume summary card
-                Card(
-                  margin: const EdgeInsets.all(12),
-                  child: InkWell(
-                    onTap: () => _showConversionDialog(context),
-                    borderRadius: BorderRadius.circular(12),
+          final roomy = needsRoomyLayout(context);
+          final totals = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AnimatedNumber(
+                value: provider.totalVolume,
+                format: Fmt.m3,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.green[400],
+                ),
+              ),
+              const SizedBox(height: 4),
+              // PRM and NM follow the m³ total, so one
+              // number drives both.
+              AnimatedNumber(
+                value: provider.totalVolume,
+                format: (m3) {
+                  final f = provider.conversionFactors;
+                  return '${Fmt.num(f.toPrm(m3), 2)} PRM  •  '
+                      '${Fmt.num(f.toNm(m3), 2)} NM';
+                },
+                style: Theme.of(context).textTheme.bodyLarge
+                    ?.copyWith(color: Colors.grey[500]),
+              ),
+            ],
+          );
+          final species = Column(
+            crossAxisAlignment: roomy
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.end,
+            children: [
+              Text(
+                context.l10n.logsCountLogs(provider.entryCount),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(color: Colors.grey[500]),
+              ),
+              const SizedBox(height: 4),
+              // Species for new logs: a chip with a caret so it
+              // reads as a picker, not as status.
+              Material(
+                color: Colors.transparent,
+                shape: StadiumBorder(
+                  side: BorderSide(
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => _showSpeciesPicker(context),
+                  child: Tooltip(
+                    message: context.l10n.logsSpeciesLabel,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
                       child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              AnimatedNumber(
-                                value: provider.totalVolume,
-                                format: Fmt.m3,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineMedium
-                                    ?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.green[400],
-                                    ),
-                              ),
-                              const SizedBox(height: 4),
-                              // PRM and NM follow the m³ total, so one
-                              // number drives both.
-                              AnimatedNumber(
-                                value: provider.totalVolume,
-                                format: (m3) {
-                                  final f = provider.conversionFactors;
-                                  return '${Fmt.num(f.toPrm(m3), 2)} PRM  •  '
-                                      '${Fmt.num(f.toNm(m3), 2)} NM';
-                                },
-                                style: Theme.of(context).textTheme.bodyLarge
-                                    ?.copyWith(color: Colors.grey[500]),
-                              ),
-                            ],
+                          Icon(
+                            Icons.forest,
+                            size: 18,
+                            color: Colors.green[400],
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  context.l10n.logsCountLogs(
-                                    provider.entryCount,
-                                  ),
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(color: Colors.grey[500]),
-                                ),
-                                const SizedBox(height: 4),
-                                // Species for new logs: a chip with a caret so it
-                                // reads as a picker, not as status.
-                                Material(
-                                  color: Colors.transparent,
-                                  shape: StadiumBorder(
-                                    side: BorderSide(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .outline,
-                                    ),
-                                  ),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: InkWell(
-                                    onTap: () => _showSpeciesPicker(context),
-                                    child: Tooltip(
-                                      message: context.l10n.logsSpeciesLabel,
-                                      child: Padding(
-                                        padding: const EdgeInsets.fromLTRB(
-                                          10,
-                                          6,
-                                          4,
-                                          6,
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              Icons.forest,
-                                              size: 18,
-                                              color: Colors.green[400],
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Flexible(
-                                              child: Text(
-                                                provider.currentSpecies ??
-                                                    context
-                                                        .l10n
-                                                        .logsSpeciesLabel,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                            const Icon(
-                                              Icons.arrow_drop_down,
-                                              size: 20,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              provider.currentSpecies ??
+                                  context.l10n.logsSpeciesLabel,
+                              maxLines: roomy ? null : 1,
+                              overflow: roomy ? null : TextOverflow.ellipsis,
                             ),
                           ),
+                          const Icon(Icons.arrow_drop_down, size: 20),
                         ],
                       ),
                     ),
                   ),
                 ),
-
-                // Log entries list
-                Expanded(
-                  child: provider.logEntries.isEmpty
-                      ? _buildEmptyState(context)
-                      : _LogsList(
-                          entries: provider.logEntries,
-                          lastAddedId: provider.lastAddedId,
-                          added: added,
-                          onTap: (entry) => _editLogEntry(context, entry),
-                          onDismissed: (entry) =>
-                              _deleteLogEntry(context, entry),
-                        ),
+              ),
+            ],
+          );
+          // Volume summary card
+          final summary = Card(
+            margin: const EdgeInsets.all(12),
+            child: InkWell(
+              onTap: () => _showConversionDialog(context),
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
                 ),
-
-                // Quick-add bar (always visible, no popup)
-                _buildInlineAdd(context),
-              ],
+                child: roomy
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [totals, const SizedBox(height: 8), species],
+                      )
+                    : Row(
+                        children: [
+                          totals,
+                          const SizedBox(width: 12),
+                          Expanded(child: species),
+                        ],
+                      ),
+              ),
             ),
+          );
+          final list = provider.logEntries.isEmpty
+              ? _buildEmptyState(context, header: roomy ? summary : null)
+              : _LogsList(
+                  header: roomy ? summary : null,
+                  entries: provider.logEntries,
+                  lastAddedId: provider.lastAddedId,
+                  added: added,
+                  onTap: (entry) => _editLogEntry(context, entry),
+                  onDismissed: (entry) => _deleteLogEntry(context, entry),
+                );
+          return RefreshIndicator(
+            onRefresh: () =>
+                ref.read(logsNotifierProvider.notifier).loadLogEntries(),
+            child: roomy
+                // Enlarged text: the summary scrolls with the logs, and the
+                // quick-add bar scrolls when it would push them out. With the
+                // keyboard open it may take all the height.
+                ? LayoutBuilder(
+                    builder: (context, constraints) => Column(
+                      children: [
+                        Expanded(child: list),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: constraints.maxHeight < 400
+                                ? constraints.maxHeight
+                                : constraints.maxHeight * 0.6,
+                          ),
+                          child: SingleChildScrollView(
+                            child: _buildInlineAdd(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : Column(
+                    children: [
+                      summary,
+                      Expanded(child: list),
+                      // Quick-add bar (always visible, no popup)
+                      _buildInlineAdd(context),
+                    ],
+                  ),
           );
         },
       ),
     );
   }
 
-  Widget _buildEmptyState(BuildContext context) {
+  Widget _buildEmptyState(BuildContext context, {Widget? header}) {
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.forest_outlined, size: 48, color: Colors.grey[400]),
-              const SizedBox(height: 12),
-              Text(
-                context.l10n.logsEmptyTitle,
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(color: Colors.grey[500]),
+      child: Column(
+        children: [
+          ?header,
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.forest_outlined,
+                    size: 48,
+                    color: Colors.grey[400],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    context.l10n.logsEmptyTitle,
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(color: Colors.grey[500]),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    context.l10n.logsEmptyHint,
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: Colors.grey[400]),
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
-              Text(
-                context.l10n.logsEmptyHint,
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: Colors.grey[400]),
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -655,6 +674,9 @@ class _LogsTabState extends ConsumerState<LogsTab> {
 /// After a log is added it scrolls to that log and marks it, since the list
 /// is newest-first (or grouped) while the add bar sits at the bottom.
 class _LogsList extends StatefulWidget {
+  /// Scrolls away above the logs.
+  final Widget? header;
+
   final List<LogEntry> entries;
   final int? lastAddedId;
   final bool added;
@@ -662,6 +684,7 @@ class _LogsList extends StatefulWidget {
   final void Function(LogEntry entry) onDismissed;
 
   const _LogsList({
+    this.header,
     required this.entries,
     required this.lastAddedId,
     required this.added,
@@ -735,6 +758,7 @@ class _LogsListState extends State<_LogsList> {
           (end - start) / (list.indexOf(last) - list.indexOf(first) + 1);
       final pos = _scroll.position;
       final offset =
+          list.constraints.precedingScrollExtent +
           start +
           (index - list.indexOf(first) + 0.5) * height -
           pos.viewportDimension / 2;
@@ -806,6 +830,7 @@ class _LogsListState extends State<_LogsList> {
       controller: _scroll,
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
+        if (widget.header case final header?) SliverToBoxAdapter(child: header),
         SliverList.builder(
           key: _listKey,
           itemCount: rows.length,
@@ -822,21 +847,33 @@ class _LogsListState extends State<_LogsList> {
                 children: [
                   Icon(Icons.forest, size: 20, color: Colors.green[400]),
                   const SizedBox(width: 8),
-                  Text(
-                    species,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    context.l10n.logsGroupSummary(
-                      count,
-                      Fmt.num(totalVolume, 2),
-                    ),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  Expanded(
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      children: [
+                        Text(
+                          species,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
+                        ),
+                        Text(
+                          context.l10n.logsGroupSummary(
+                            count,
+                            Fmt.num(totalVolume, 2),
+                          ),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

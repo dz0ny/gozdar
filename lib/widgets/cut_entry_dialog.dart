@@ -25,11 +25,7 @@ class CutEntryDialog extends StatefulWidget {
   final CutEntry initial;
   final bool isEdit;
 
-  const CutEntryDialog({
-    super.key,
-    required this.initial,
-    this.isEdit = false,
-  });
+  const CutEntryDialog({super.key, required this.initial, this.isEdit = false});
 
   static Future<CutEntryResult?> show(
     BuildContext context, {
@@ -105,6 +101,8 @@ class _CutEntryDialogState extends State<CutEntryDialog> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return AlertDialog(
+      // Large text and the keyboard leave too little height.
+      scrollable: true,
       title: Text(
         widget.isEdit ? l10n.cutEntryEditTitle : l10n.parcelLogCutTitle,
       ),

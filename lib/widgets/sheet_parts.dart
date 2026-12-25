@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../utils/text_fit.dart';
 
 /// Slim drag handle for bottom sheets. The stock one reserves a tall empty
 /// strip; this one keeps the content close to the top edge.
@@ -117,25 +118,32 @@ class SheetTile extends StatelessWidget {
     required this.onTap,
   });
 
+  static const _sidePadding = 2.0;
+
+  Widget _iconBox(double size) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.16),
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Icon(icon, color: color, size: size * 4 / 7),
+  );
+
   @override
   Widget build(BuildContext context) {
     final tile = InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+        padding: const EdgeInsets.symmetric(
+          vertical: 8,
+          horizontal: _sidePadding,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(icon, color: color, size: 32),
-            ),
+            _iconBox(56),
             const SizedBox(height: 8),
             Text(
               label,
@@ -154,15 +162,77 @@ class SheetTile extends StatelessWidget {
 
 /// Tiles side by side, each an equal share of the width.
 class SheetTileRow extends StatelessWidget {
-  final List<Widget> tiles;
+  final List<SheetTile> tiles;
 
-  const SheetTileRow(this.tiles, {super.key});
+  /// List the tiles under each other when a label does not fit its share of
+  /// the width (large system text). Leave it off in panels over a crosshair,
+  /// where a tall list would cover the point being aimed at.
+  final bool stackWhenTight;
+
+  const SheetTileRow(this.tiles, {super.key, this.stackWhenTight = false});
+
+  /// Whether every label fits when the [tiles] share [width].
+  static bool fits(BuildContext context, List<SheetTile> tiles, double width) {
+    final style = Theme.of(context).textTheme.bodyMedium;
+    final share = width / tiles.length - 2 * SheetTile._sidePadding;
+    return tiles.every(
+      (t) =>
+          textFits(context, t.label, style: style, width: share, maxLines: 2),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [for (final t in tiles) Expanded(child: t)],
+    if (!stackWhenTight) return _row();
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          fits(context, tiles, constraints.maxWidth)
+          ? _row()
+          : SheetTileList(tiles),
     );
+  }
+
+  Widget _row() => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [for (final t in tiles) Expanded(child: t)],
+  );
+}
+
+/// Tiles under each other: the icon, then the whole label beside it.
+class SheetTileList extends StatelessWidget {
+  final List<SheetTile> tiles;
+
+  const SheetTileList(this.tiles, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [for (final t in tiles) _line(context, t)],
+    );
+  }
+
+  Widget _line(BuildContext context, SheetTile tile) {
+    final line = InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: tile.onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+        child: Row(
+          children: [
+            tile._iconBox(48),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                tile.label,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return tile.onTap == null ? Opacity(opacity: 0.4, child: line) : line;
   }
 }

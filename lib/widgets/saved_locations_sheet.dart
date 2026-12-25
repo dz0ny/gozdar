@@ -11,6 +11,7 @@ import '../models/log_entry.dart';
 import '../models/parcel.dart';
 import '../models/navigation_target.dart';
 import '../utils/formats.dart';
+import '../utils/text_fit.dart';
 
 /// Bottom sheet displaying saved locations and logs with navigation and edit options
 class SavedLocationsSheet extends StatelessWidget {
@@ -335,12 +336,14 @@ class _ContentWidget extends StatelessWidget {
             children: [
               Icon(Icons.place, color: Theme.of(context).colorScheme.primary),
               const SizedBox(width: 8),
-              Text(
-                context.l10n.mapwSavedLocations,
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+              Expanded(
+                child: Text(
+                  context.l10n.mapwSavedLocations,
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               Text(
                 '$totalCount',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -526,6 +529,7 @@ class _ParcelHeader extends StatelessWidget {
       if (sifko != null) koLabel(sifko),
       if (owner != null && owner.isNotEmpty) owner,
     ].join(' · ');
+    final roomy = needsRoomyLayout(context);
     return _GroupCard(
       onTap: onToggle,
       child: Padding(
@@ -547,8 +551,8 @@ class _ParcelHeader extends StatelessWidget {
                       Flexible(
                         child: Text(
                           parcelTitle(parcel),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          maxLines: roomy ? null : 1,
+                          overflow: roomy ? null : TextOverflow.ellipsis,
                           style: theme.textTheme.titleSmall?.copyWith(
                             color: theme.colorScheme.primary,
                             fontWeight: FontWeight.bold,
@@ -586,8 +590,8 @@ class _ParcelHeader extends StatelessWidget {
                   if (details.isNotEmpty)
                     Text(
                       details,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: roomy ? null : 1,
+                      overflow: roomy ? null : TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -648,10 +652,12 @@ class _SectionHeader extends StatelessWidget {
             ],
             Icon(icon, size: 16, color: color),
             const SizedBox(width: 8),
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleSmall
-                  ?.copyWith(color: color, fontWeight: FontWeight.bold),
+            Flexible(
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(color: color, fontWeight: FontWeight.bold),
+              ),
             ),
             const SizedBox(width: 4),
             Text(

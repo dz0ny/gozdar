@@ -40,6 +40,7 @@ import '../widgets/auction_sheet.dart';
 import '../services/parcel_pdf_service.dart';
 import '../providers/logs_provider.dart';
 import '../providers/map_provider.dart';
+import '../utils/text_fit.dart';
 import '../utils/decimal_input.dart';
 import '../widgets/cut_entry_dialog.dart';
 import '../widgets/navigate_to_sheet.dart';
@@ -1089,42 +1090,39 @@ class _ParcelDetailScreenState extends ConsumerState<ParcelDetailScreen> {
     goToMapWithTarget(context, target);
   }
 
-  /// "Na karti" (outlined) and "Navigiraj" (filled), one line each.
+  /// "Na karti" (outlined) and "Navigiraj" (filled), under each other when
+  /// the text is enlarged.
   Widget _buildMapActions(BuildContext context) {
+    final onMap = OutlinedButton.icon(
+      onPressed: () => _navigateToPoint(_parcel.center, _parcel.name),
+      icon: const Icon(Icons.map),
+      label: Text(context.l10n.parcelViewOnMap),
+    );
+    final navigate = FilledButton.icon(
+      onPressed: () => NavigateToSheet.show(
+        context,
+        destination: _parcel.center,
+        name: _parcel.name,
+        onInAppNavigation: () => _navigateToPoint(
+          _parcel.center,
+          _parcel.name,
+          startNavigation: true,
+        ),
+      ),
+      icon: const Icon(Icons.navigation),
+      label: Text(context.l10n.parcelNavigate),
+    );
+    if (needsRoomyLayout(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [onMap, const SizedBox(height: 8), navigate],
+      );
+    }
     return Row(
       children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: () => _navigateToPoint(_parcel.center, _parcel.name),
-            icon: const Icon(Icons.map),
-            label: Text(
-              context.l10n.parcelViewOnMap,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ),
+        Expanded(child: onMap),
         const SizedBox(width: 12),
-        Expanded(
-          child: FilledButton.icon(
-            onPressed: () => NavigateToSheet.show(
-              context,
-              destination: _parcel.center,
-              name: _parcel.name,
-              onInAppNavigation: () => _navigateToPoint(
-                _parcel.center,
-                _parcel.name,
-                startNavigation: true,
-              ),
-            ),
-            icon: const Icon(Icons.navigation),
-            label: Text(
-              context.l10n.parcelNavigate,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ),
+        Expanded(child: navigate),
       ],
     );
   }

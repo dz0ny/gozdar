@@ -110,7 +110,7 @@ class NavigateToSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -166,7 +166,7 @@ class NavigateToSheet extends StatelessWidget {
                 color: cs.onSurfaceVariant,
                 onTap: () => _copy(context),
               ),
-            ]),
+            ], stackWhenTight: true),
           ],
         ),
       ),

@@ -6,6 +6,7 @@ import '../models/parcel.dart';
 import '../services/owner_lookup_service.dart';
 import '../services/public_parcel_settings.dart';
 import '../services/si_valuation_service.dart';
+import '../utils/text_fit.dart';
 import 'owner_list.dart';
 import 'auction_sheet.dart';
 import 'parcel_info_widgets.dart';
@@ -241,17 +242,15 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
     }
   }
 
-  Widget _tile({
+  SheetTile _tile({
     required IconData icon,
     required String label,
     required Color color,
     required VoidCallback onTap,
   }) => SheetTile(icon: icon, label: label, color: color, onTap: onTap);
 
-  Widget _tileRow(List<Widget> tiles) => SheetTileRow(tiles);
-
   /// Leaf action: closes the sheet, then runs [onTap].
-  Widget _action({
+  SheetTile _action({
     required IconData icon,
     required String label,
     required Color color,
@@ -269,7 +268,7 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
   }
 
   /// Group entry: drills into [section] (the sheet stays open).
-  Widget _group({
+  SheetTile _group({
     required IconData icon,
     required String label,
     required Color color,
@@ -290,8 +289,8 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
   /// (and nothing reads as destructive).
   Color get _neutral => Theme.of(context).colorScheme.onSurfaceVariant;
 
-  Widget _topLevel() {
-    return _tileRow([
+  List<SheetTile> _topLevel() {
+    return [
       // Its own tile: marking trees with the forester is a trip of its own.
       _action(
         icon: Icons.carpenter,
@@ -332,8 +331,16 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
           color: _neutral,
           onTap: widget.onImportParcel,
         ),
-    ]);
+    ];
   }
+
+  /// Lines a header text may take: all it needs once the text is enlarged,
+  /// since the sheet scrolls then.
+  int? _lines(int normal) => needsRoomyLayout(context) ? null : normal;
+
+  /// An ellipsis without a line limit would still cut the text to one line.
+  TextOverflow? get _overflow =>
+      needsRoomyLayout(context) ? null : TextOverflow.ellipsis;
 
   /// One header line: an accent icon and the text.
   Widget _headerLine(IconData icon, String text, {bool bold = false}) {
@@ -347,8 +354,8 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
           Expanded(
             child: Text(
               text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              maxLines: _lines(1),
+              overflow: _overflow,
               style: bold
                   ? theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w700,
@@ -363,9 +370,12 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
     );
   }
 
-  /// The parcel under the press, one line per fact: parcel, KO, area,
+  Widget _parcelTitleLine() =>
+      _headerLine(Icons.terrain, widget.parcelTitle!, bold: true);
+
+  /// The parcel under the press, one line per fact below its title: KO, area,
   /// owners, address, value and the public-parcel badge.
-  Widget _parcelInfoHeader() {
+  Widget _parcelDetails() {
     final cs = Theme.of(context).colorScheme;
     final looked = _lookedUp;
     final owner = looked != null
@@ -378,12 +388,11 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
     final manyOwners = looked != null && looked.hasDetails;
     final cat = widget.parcelPublicCategory;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _headerLine(Icons.terrain, widget.parcelTitle!, bold: true),
           if (widget.parcelKo != null)
             _headerLine(Icons.location_city, widget.parcelKo!),
           if (widget.parcelSubtitle != null &&
@@ -452,8 +461,8 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
                         children: [
                           Text(
                             owner,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: _lines(2),
+                            overflow: _overflow,
                             style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(fontWeight: FontWeight.w400),
                           ),
@@ -474,10 +483,12 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
                 children: [
                   Icon(Icons.person, size: 22, color: cs.onSurfaceVariant),
                   const SizedBox(width: 8),
-                  Text(
-                    context.l10n.parcelFoundOwnersLoading,
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(color: cs.onSurfaceVariant),
+                  Expanded(
+                    child: Text(
+                      context.l10n.parcelFoundOwnersLoading,
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: cs.onSurfaceVariant),
+                    ),
                   ),
                 ],
               ),
@@ -493,8 +504,8 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
                   Expanded(
                     child: Text(
                       address,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: _lines(2),
+                      overflow: _overflow,
                       style: Theme.of(context).textTheme.bodyLarge
                           ?.copyWith(color: cs.onSurfaceVariant),
                     ),
@@ -531,10 +542,12 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
                 children: [
                   Icon(Icons.euro, size: 22, color: cs.onSurfaceVariant),
                   const SizedBox(width: 8),
-                  Text(
-                    context.l10n.valuationLoading,
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(color: cs.onSurfaceVariant),
+                  Expanded(
+                    child: Text(
+                      context.l10n.valuationLoading,
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: cs.onSurfaceVariant),
+                    ),
                   ),
                 ],
               ),
@@ -555,11 +568,13 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    context.l10n.mapwPublicParcel(cat.label),
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: cat.color,
-                      fontWeight: FontWeight.w700,
+                  Expanded(
+                    child: Text(
+                      context.l10n.mapwPublicParcel(cat.label),
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: cat.color,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
@@ -571,7 +586,7 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
   }
 
   /// First tile of a group's row: back to the top level.
-  Widget _backTile() {
+  SheetTile _backTile() {
     return _tile(
       icon: Icons.arrow_back,
       label: context.l10n.commonBack,
@@ -580,8 +595,8 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
     );
   }
 
-  Widget _measureSection() {
-    return _tileRow([
+  List<SheetTile> _measureSection() {
+    return [
       _backTile(),
       _action(
         icon: Icons.route,
@@ -603,10 +618,10 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
           color: widget.showMejniki ? _primary : _neutral,
           onTap: () => widget.onToggleMejniki(!widget.showMejniki),
         ),
-    ]);
+    ];
   }
 
-  Widget _sectionContent(_MenuSection section) {
+  List<SheetTile> _sectionTiles(_MenuSection section) {
     switch (section) {
       case _MenuSection.measure:
         return _measureSection();
@@ -616,23 +631,69 @@ class _MapLongPressMenuState extends State<MapLongPressMenu> {
   @override
   Widget build(BuildContext context) {
     final section = _section;
+    final tiles = section == null ? _topLevel() : _sectionTiles(section);
+    final hasParcel = widget.parcelTitle != null;
     // No bottom safe-area inset: the sheet sits above the nav bar, which already
     // accounts for the home indicator — adding it here leaves dead space.
     return SafeArea(
       top: false,
       bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SheetHandle(),
-            // The parcel stays in view in the groups too, so the sheet keeps
-            // its height; a group's row starts with a back tile.
-            if (widget.parcelTitle != null) _parcelInfoHeader(),
-            section == null ? _topLevel() : _sectionContent(section),
-          ],
+      child: ConstrainedBox(
+        // Keep some map in view; a longer menu scrolls.
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Outside the scroll view, so the sheet can be dragged away.
+              const SheetHandle(),
+              Flexible(
+                child: SingleChildScrollView(
+                  // A group starts at its back tile, not where the top level
+                  // was scrolled to.
+                  key: ValueKey(section),
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final row = SheetTileRow.fits(
+                        context,
+                        tiles,
+                        constraints.maxWidth,
+                      );
+                      // The parcel stays in view in the groups too, so the
+                      // sheet keeps its height; a group's row starts with a
+                      // back tile.
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (hasParcel)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
+                              child: _parcelTitleLine(),
+                            ),
+                          if (row) ...[
+                            if (hasParcel) _parcelDetails(),
+                            SheetTileRow(tiles),
+                          ] else ...[
+                            // Enlarged text makes the details long, so the
+                            // actions come first.
+                            const SizedBox(height: 4),
+                            SheetTileList(tiles),
+                            if (hasParcel) _parcelDetails(),
+                          ],
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

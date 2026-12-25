@@ -8,6 +8,7 @@ import 'package:flutter_compass/flutter_compass.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../l10n/l10n.dart';
+import '../utils/text_fit.dart';
 import '../services/location_settings.dart';
 import '../utils/formats.dart';
 import 'compass_painter.dart';
@@ -284,121 +285,139 @@ class _NavigationCompassDialogState extends State<NavigationCompassDialog> {
           // Header
           _buildHeader(context),
 
-          // Location permission denied
-          if (_locationDenied)
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.orange.shade100,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.location_off,
-                    color: Colors.orange.shade700,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      context.l10n.mapwLocationPermissionDenied,
-                      style: TextStyle(
-                        color: Colors.orange.shade700,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
+                  // Location permission denied
+                  if (_locationDenied)
+                    Container(
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.shade100,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.location_off,
+                            color: Colors.orange.shade700,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              context.l10n.mapwLocationPermissionDenied,
+                              style: TextStyle(
+                                color: Colors.orange.shade700,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
 
-          // Lost GPS signal: the readings below are from the last fix.
-          if (_gpsLost) _buildGpsLostBanner(context),
+                  // Lost GPS signal: the readings below are from the last fix.
+                  if (_gpsLost) _buildGpsLostBanner(context),
 
-          // Accuracy warning
-          if (accuracyWarning != null)
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: _compassAccuracy! > 30
-                    ? Colors.red.shade100
-                    : Colors.orange.shade100,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    _compassAccuracy! > 30
-                        ? Icons.error_outline
-                        : Icons.warning_amber_outlined,
-                    color: _compassAccuracy! > 30
-                        ? Colors.red.shade700
-                        : Colors.orange.shade700,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      accuracyWarning,
-                      style: TextStyle(
+                  // Accuracy warning
+                  if (accuracyWarning != null)
+                    Container(
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
                         color: _compassAccuracy! > 30
-                            ? Colors.red.shade700
-                            : Colors.orange.shade700,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
+                            ? Colors.red.shade100
+                            : Colors.orange.shade100,
+                        borderRadius: BorderRadius.circular(8),
                       ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            _compassAccuracy! > 30
+                                ? Icons.error_outline
+                                : Icons.warning_amber_outlined,
+                            color: _compassAccuracy! > 30
+                                ? Colors.red.shade700
+                                : Colors.orange.shade700,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              accuracyWarning,
+                              style: TextStyle(
+                                color: _compassAccuracy! > 30
+                                    ? Colors.red.shade700
+                                    : Colors.orange.shade700,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                  // Compass + Info
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        // Info row: Distance, Bearing, Direction
+                        _buildInfoRow(bearing, distance),
+                        const SizedBox(height: 24),
+
+                        // Compass
+                        // Smaller when the screen is, so the readings stay near it.
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 280),
+                          child: AspectRatio(
+                            aspectRatio: 1,
+                            child: CustomPaint(
+                              painter: CompassPainter(
+                                heading: heading ?? 0,
+                                hasHeading: heading != null,
+                                currentPosition: _currentPosition,
+                                targetLocation: widget.targetLocation,
+                                theme: Theme.of(context),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+
+                        // Target coordinates
+                        _buildCoordinatesCard(),
+                        if (widget.onEndNavigation != null) ...[
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                widget.onEndNavigation!();
+                                Navigator.pop(context);
+                              },
+                              icon: const Icon(Icons.wrong_location_outlined),
+                              label: Text(context.l10n.mapwEndNavigation),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],
               ),
-            ),
-
-          // Compass + Info
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                // Info row: Distance, Bearing, Direction
-                _buildInfoRow(bearing, distance),
-                const SizedBox(height: 24),
-
-                // Compass
-                SizedBox(
-                  width: 280,
-                  height: 280,
-                  child: CustomPaint(
-                    painter: CompassPainter(
-                      heading: heading ?? 0,
-                      hasHeading: heading != null,
-                      currentPosition: _currentPosition,
-                      targetLocation: widget.targetLocation,
-                      theme: Theme.of(context),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                // Target coordinates
-                _buildCoordinatesCard(),
-                if (widget.onEndNavigation != null) ...[
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        widget.onEndNavigation!();
-                        Navigator.pop(context);
-                      },
-                      icon: const Icon(Icons.wrong_location_outlined),
-                      label: Text(context.l10n.mapwEndNavigation),
-                    ),
-                  ),
-                ],
-              ],
             ),
           ),
         ],
@@ -463,7 +482,10 @@ class _NavigationCompassDialogState extends State<NavigationCompassDialog> {
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 14,
                   ),
-                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  overflow: needsRoomyLayout(context)
+                      ? null
+                      : TextOverflow.ellipsis,
                 ),
               ],
             ),
@@ -476,40 +498,53 @@ class _NavigationCompassDialogState extends State<NavigationCompassDialog> {
 
   Widget _buildInfoRow(double? bearing, double? distance) {
     final gpsAccuracy = _currentPosition?.accuracy;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+    final cards = [
+      _buildInfoCard(
+        context.l10n.mapwDistance,
+        distance != null ? _formatDistance(distance) : '--',
+        Icons.straighten,
+      ),
+      _buildInfoCard(
+        context.l10n.mapwAzimuth,
+        bearing != null ? '${bearing.round()}°' : '--',
+        Icons.navigation,
+      ),
+      _buildInfoCard(
+        context.l10n.mapwDirection,
+        bearing != null ? _bearingToCardinal(bearing) : '--',
+        Icons.explore,
+      ),
+      _buildInfoCard(
+        'GPS',
+        gpsAccuracy != null ? '±${gpsAccuracy.round()}m' : '--',
+        Icons.gps_fixed,
+        color: _gpsLost
+            ? Theme.of(context).colorScheme.onSurfaceVariant
+            : gpsAccuracy != null
+            ? (gpsAccuracy <= 5
+                  ? Colors.green
+                  : gpsAccuracy <= 15
+                  ? Colors.orange
+                  : Colors.red)
+            : null,
+      ),
+    ];
+    if (!needsRoomyLayout(context)) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: cards,
+      );
+    }
+    // Two by two, so large readings stay whole.
+    Widget pair(int i) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildInfoCard(
-          context.l10n.mapwDistance,
-          distance != null ? _formatDistance(distance) : '--',
-          Icons.straighten,
-        ),
-        _buildInfoCard(
-          context.l10n.mapwAzimuth,
-          bearing != null ? '${bearing.round()}°' : '--',
-          Icons.navigation,
-        ),
-        _buildInfoCard(
-          context.l10n.mapwDirection,
-          bearing != null ? _bearingToCardinal(bearing) : '--',
-          Icons.explore,
-        ),
-        _buildInfoCard(
-          'GPS',
-          gpsAccuracy != null ? '±${gpsAccuracy.round()}m' : '--',
-          Icons.gps_fixed,
-          color: _gpsLost
-              ? Theme.of(context).colorScheme.onSurfaceVariant
-              : gpsAccuracy != null
-              ? (gpsAccuracy <= 5
-                    ? Colors.green
-                    : gpsAccuracy <= 15
-                    ? Colors.orange
-                    : Colors.red)
-              : null,
-        ),
+        Expanded(child: cards[i]),
+        const SizedBox(width: 8),
+        Expanded(child: cards[i + 1]),
       ],
     );
+    return Column(children: [pair(0), const SizedBox(height: 12), pair(2)]);
   }
 
   Widget _buildInfoCard(
@@ -525,10 +560,15 @@ class _NavigationCompassDialogState extends State<NavigationCompassDialog> {
         const SizedBox(height: 4),
         Text(
           value,
+          textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.titleLarge
               ?.copyWith(fontWeight: FontWeight.bold, color: displayColor),
         ),
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       ],
     );
   }
@@ -552,25 +592,33 @@ class _NavigationCompassDialogState extends State<NavigationCompassDialog> {
           children: [
             const Icon(Icons.location_on, color: Colors.red, size: 20),
             const SizedBox(width: 8),
-            GestureDetector(
-              onTap: () {
-                setState(() {
-                  _showDMS = !_showDMS;
-                });
-              },
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    displayText,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontFamily: 'monospace',
-                      fontWeight: FontWeight.w500,
+            Flexible(
+              child: GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _showDMS = !_showDMS;
+                  });
+                },
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        displayText,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontFamily: 'monospace',
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(Icons.swap_horiz, size: 16, color: Colors.grey.shade400),
-                ],
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.swap_horiz,
+                      size: 16,
+                      color: Colors.grey.shade400,
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(width: 4),
@@ -578,7 +626,7 @@ class _NavigationCompassDialogState extends State<NavigationCompassDialog> {
               icon: const Icon(Icons.copy, size: 18),
               tooltip: context.l10n.mapwCopyCoordinates,
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               onPressed: () {
                 final copyText =
                     '${widget.targetLocation.latitude.toStringAsFixed(6)}, ${widget.targetLocation.longitude.toStringAsFixed(6)}';

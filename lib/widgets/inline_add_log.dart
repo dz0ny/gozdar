@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +7,7 @@ import '../l10n/l10n.dart';
 import '../models/log_entry.dart';
 import '../services/log_input_prefs_service.dart';
 import '../theme/motion.dart';
+import '../utils/text_fit.dart';
 import '../utils/decimal_input.dart';
 import '../utils/formats.dart';
 
@@ -173,6 +175,14 @@ class _InlineAddLogState extends State<InlineAddLog> {
     }
   }
 
+  /// Font size of a number that is already large: [normal] on screen until
+  /// the system scale lifts [enlarged] past it, so it never gets smaller but
+  /// still fits its line at the largest settings.
+  double _displaySize(double normal, double enlarged) {
+    final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    return math.max(enlarged, normal / math.max(scale, 1));
+  }
+
   /// A rounded tile holding one number: a small label on top, the big
   /// number with its unit beside it. Tapping anywhere on the tile types into
   /// it; the outline turns green while it has the focus.
@@ -186,6 +196,30 @@ class _InlineAddLogState extends State<InlineAddLog> {
   }) {
     final cs = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    // Enlarged text: the tile spans the screen and the unit joins the label.
+    // The label sits beside the number when it fits there, to save height.
+    final roomy = needsRoomyLayout(context);
+    final labelStyle = textTheme.labelLarge?.copyWith(
+      color: cs.onSurfaceVariant,
+    );
+    final labelText = Text(roomy ? '$label ($unit)' : label, style: labelStyle);
+    final numberStyle = textTheme.headlineLarge?.copyWith(
+      fontSize: _displaySize(34, 24),
+      fontWeight: FontWeight.bold,
+      color: cs.onSurface,
+    );
+    // Half of the tile's inner width, less room for the cursor.
+    final half = (MediaQuery.sizeOf(context).width - 92) / 2;
+    final beside =
+        roomy &&
+        textFits(
+          context,
+          '$label ($unit)',
+          style: labelStyle,
+          width: half,
+          maxLines: 2,
+        ) &&
+        textFits(context, '888,8', style: numberStyle, width: half);
     return TextFieldTapRegion(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -211,25 +245,20 @@ class _InlineAddLogState extends State<InlineAddLog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                label,
-                style: textTheme.labelLarge?.copyWith(
-                  color: cs.onSurfaceVariant,
-                ),
-              ),
+              if (!beside) labelText,
               Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
+                  if (beside) ...[
+                    Expanded(child: labelText),
+                    const SizedBox(width: 8),
+                  ],
                   Expanded(
                     child: TextFormField(
                       controller: controller,
                       focusNode: focusNode,
-                      style: textTheme.headlineLarge?.copyWith(
-                        fontSize: 34,
-                        fontWeight: FontWeight.bold,
-                        color: cs.onSurface,
-                      ),
+                      style: numberStyle,
                       textAlign: TextAlign.right,
                       decoration: const InputDecoration(
                         isDense: true,
@@ -252,13 +281,15 @@ class _InlineAddLogState extends State<InlineAddLog> {
                       validator: (v) => v == null || v.isEmpty ? '' : null,
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    unit,
-                    style: textTheme.titleLarge?.copyWith(
-                      color: cs.onSurfaceVariant,
+                  if (!roomy) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      unit,
+                      style: textTheme.titleLarge?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ],
@@ -276,6 +307,40 @@ class _InlineAddLogState extends State<InlineAddLog> {
     final volumeColor = _calculatedVolume != null
         ? Colors.green[400]
         : cs.onSurfaceVariant;
+
+    final diameter = _numberTile(
+      label: context.l10n.logsInlineDiameterHint,
+      unit: 'cm',
+      controller: _diameterController,
+      focusNode: _diameterFocus,
+      action: TextInputAction.next,
+      onSubmitted: (_) => _lengthFocus.requestFocus(),
+    );
+    final length = _numberTile(
+      label: context.l10n.logsInlineLengthHint,
+      unit: 'm',
+      controller: _lengthController,
+      focusNode: _lengthFocus,
+      action: TextInputAction.done,
+      onSubmitted: (_) {
+        if (canAdd) _saveAndContinue();
+      },
+    );
+
+    final volumeLabel = AnimatedSwitcher(
+      duration: Motion.of(context, Motion.short),
+      child: Text(
+        _showAdded
+            ? '✓ ${context.l10n.logsInlineAdded(_addedCount)}'
+            : context.l10n.logsVolumeLabel,
+        key: ValueKey(_showAdded),
+        maxLines: needsRoomyLayout(context) ? null : 1,
+        style: textTheme.titleMedium?.copyWith(
+          color: _showAdded ? Colors.green[400] : cs.onSurfaceVariant,
+          fontWeight: _showAdded ? FontWeight.bold : null,
+        ),
+      ),
+    );
 
     // Part of the page, not a sheet: same background, a hairline above.
     return DecoratedBox(
@@ -296,33 +361,18 @@ class _InlineAddLogState extends State<InlineAddLog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // [Premer 39 cm] [Dolžina 4 m]
-                Row(
-                  children: [
-                    Expanded(
-                      child: _numberTile(
-                        label: context.l10n.logsInlineDiameterHint,
-                        unit: 'cm',
-                        controller: _diameterController,
-                        focusNode: _diameterFocus,
-                        action: TextInputAction.next,
-                        onSubmitted: (_) => _lengthFocus.requestFocus(),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _numberTile(
-                        label: context.l10n.logsInlineLengthHint,
-                        unit: 'm',
-                        controller: _lengthController,
-                        focusNode: _lengthFocus,
-                        action: TextInputAction.done,
-                        onSubmitted: (_) {
-                          if (canAdd) _saveAndContinue();
-                        },
-                      ),
-                    ),
-                  ],
-                ),
+                if (needsRoomyLayout(context)) ...[
+                  diameter,
+                  const SizedBox(height: 8),
+                  length,
+                ] else
+                  Row(
+                    children: [
+                      Expanded(child: diameter),
+                      const SizedBox(width: 12),
+                      Expanded(child: length),
+                    ],
+                  ),
                 if (_rangeError != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
@@ -334,56 +384,53 @@ class _InlineAddLogState extends State<InlineAddLog> {
                 const SizedBox(height: 12),
                 // Volumen                     0,96 m³
                 // (the label briefly reads "✓ Dodano: N" after an add)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    AnimatedSwitcher(
-                      duration: Motion.of(context, Motion.short),
-                      child: Text(
-                        _showAdded
-                            ? '✓ ${context.l10n.logsInlineAdded(_addedCount)}'
-                            : context.l10n.logsVolumeLabel,
-                        key: ValueKey(_showAdded),
-                        maxLines: 1,
-                        style: textTheme.titleMedium?.copyWith(
-                          color: _showAdded
-                              ? Colors.green[400]
-                              : cs.onSurfaceVariant,
-                          fontWeight: _showAdded ? FontWeight.bold : null,
+                if (needsRoomyLayout(context)) ...[
+                  Align(alignment: Alignment.centerLeft, child: volumeLabel),
+                  Text(
+                    '${_calculatedVolume != null ? Fmt.num(_calculatedVolume!, 2) : '–'} m³',
+                    textAlign: TextAlign.right,
+                    style: textTheme.titleLarge?.copyWith(
+                      fontSize: _displaySize(28, 22),
+                      fontWeight: FontWeight.bold,
+                      color: volumeColor,
+                    ),
+                  ),
+                ] else
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      volumeLabel,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          _calculatedVolume != null
+                              ? Fmt.num(_calculatedVolume!, 2)
+                              : '–',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.right,
+                          style: textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: volumeColor,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        _calculatedVolume != null
-                            ? Fmt.num(_calculatedVolume!, 2)
-                            : '–',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.right,
-                        style: textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: volumeColor,
+                      const SizedBox(width: 6),
+                      Text(
+                        'm³',
+                        style: textTheme.titleLarge?.copyWith(
+                          color: cs.onSurfaceVariant,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'm³',
-                      style: textTheme.titleLarge?.copyWith(
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
                 const SizedBox(height: 10),
                 // Full width under the fields. Counts as part of the fields
                 // so tapping it keeps the keyboard open for the next log.
                 TextFieldTapRegion(
-                  child: SizedBox(
-                    height: 52,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 52),
                     child: FilledButton.icon(
                       onPressed: canAdd ? _saveAndContinue : null,
                       style: FilledButton.styleFrom(
