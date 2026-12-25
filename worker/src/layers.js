@@ -12,7 +12,7 @@ export const BASE_LAYERS = {
   'osm': { name: 'OpenStreetMap', external: true, url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png' },
   'otm': { name: 'OpenTopoMap', external: true, url: 'https://tile.opentopomap.org/{z}/{x}/{y}.png' },
   'esri': { name: 'ESRI Satelit', external: true, url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}' },
-  'ortofoto': { name: 'Ortofoto 2024', proxy: true },
+  'ortofoto': { name: 'Ortofoto (najnovejši)', proxy: true },
   'ortofoto-2023': { name: 'Ortofoto 2023', proxy: true },
   'ortofoto-2022': { name: 'Ortofoto 2022', proxy: true },
   'dof-ir': { name: 'Ortofoto IR', proxy: true },

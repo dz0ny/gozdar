@@ -3167,7 +3167,7 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get aboutSrcGursDesc =>
-      'Ortofoto posnetki (2022-2024), kataster, katastrske občine, občine, upravne enote, DMR, vrednotenje nepremičnin';
+      'Ortofoto posnetki (od leta 2022), kataster, katastrske občine, občine, upravne enote, DMR, vrednotenje nepremičnin';
 
   @override
   String get aboutSrcDguDesc =>

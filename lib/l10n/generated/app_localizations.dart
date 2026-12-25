@@ -5310,7 +5310,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutSrcGursDesc.
   ///
   /// In sl, this message translates to:
-  /// **'Ortofoto posnetki (2022-2024), kataster, katastrske občine, občine, upravne enote, DMR, vrednotenje nepremičnin'**
+  /// **'Ortofoto posnetki (od leta 2022), kataster, katastrske občine, občine, upravne enote, DMR, vrednotenje nepremičnin'**
   String get aboutSrcGursDesc;
 
   /// No description provided for @aboutSrcDguDesc.

@@ -451,10 +451,11 @@ class MapLayer {
     maxZoom: 21,
   );
 
-  /// Ortofoto 2024 - Aerial imagery (Slovenia)
+  /// Newest orthophoto (Slovenia). ZGS replaces DOF25 as new flights arrive, so
+  /// the name has no year. DOF_2025 is older in the west (2023 photos).
   static const ortofoto = MapLayer(
     type: MapLayerType.ortofoto,
-    name: 'Ortofoto 2024',
+    name: 'Ortofoto (najnovejši)',
     attribution: '© GURS',
     // The worker serves it from zoom 8 (worker/src/layers.js).
     minZoom: 8,
@@ -463,6 +464,8 @@ class MapLayer {
     wmsBaseUrl: 'https://prostor.zgs.gov.si/geowebcache/service/wms?',
     wmsLayers: ['pregledovalnik:DOF25'],
     wmsFormat: 'image/jpeg',
+    // Raise when new flights arrive: phones keep seen tiles for a year.
+    tileRevision: 2,
   );
 
   /// Ortofoto 2023 - Aerial imagery (Slovenia)

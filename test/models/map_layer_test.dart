@@ -56,6 +56,15 @@ void main() {
       );
     });
 
+    test('newest orthophoto asks for tiles under a new address', () {
+      expect(
+        MapLayer.ortofoto.resolveUrlTemplate(
+          MapPreferencesService.defaultWorkerUrl,
+        ),
+        '${MapPreferencesService.defaultWorkerUrl}/tiles/ortofoto/{z}/{x}/{y}.png?v=2',
+      );
+    });
+
     test('returns null for proxy-only layers without a worker url', () {
       final template = MapLayer.kataster.resolveUrlTemplate(null);
 

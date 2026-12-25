@@ -87,7 +87,7 @@
   "aboutWipeNone": "Nema odgovarajućih baza za brisanje.",
   "aboutWipeDone": "Izbrisanih baza: {count}.",
   "aboutSrcZgsDesc": "Šumarski slojevi, sastojine, odjeli, revire, šumski rezervati, zaštitne šume, opasnost od požara, vjetroizvale, potkornjaci",
-  "aboutSrcGursDesc": "Ortofoto snimke (2022.-2024.), katastar, katastarske općine, općine, upravne jedinice, DMR, vrednovanje nekretnina",
+  "aboutSrcGursDesc": "Ortofoto snimke (od 2022.), katastar, katastarske općine, općine, upravne jedinice, DMR, vrednovanje nekretnina",
   "aboutSrcDguDesc": "Katastarske čestice, katastarske općine i posjednici čestica (portal Uređena zemlja)",
   "aboutSrcOsmDesc": "Osnovna karta i topografski podaci",
   "aboutSrcTopoDesc": "Topografska karta (Seznam.cz)",
